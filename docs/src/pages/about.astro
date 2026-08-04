@@ -1,0 +1,71 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../layouts/BlogPost.astro';
+import webViewer from '../assets/web-viewer.png';
+---
+
+<Layout
+	title="About Stay Learning"
+	description="An AI course-authoring pipeline that generates verified, pedagogically sound courses."
+	pubDate={new Date('2026-08-04')}
+	centred
+>
+	<h2>What is this?</h2>
+	<p>
+		Stay Learning is an agentic course-authoring pipeline built from VS Code Copilot customization files.
+		You give it a topic and a target audience. It produces a complete course — with structured
+		curriculum, measurable learning outcomes, assessment strategy, lesson plans, full lesson
+		content, exercises, quizzes, and a capstone project.
+	</p>
+	<p>
+		Every artefact is validated mechanically after every edit. The pipeline does not trust the AI
+		to check its own work; it runs a deterministic Python validator that enforces structural
+		integrity, Bloom verb correctness, cognitive load budgets, terminology consistency, and dozens
+		of other pedagogical constraints.
+	</p>
+
+	<h2>How it works</h2>
+	<p>
+		The pipeline coordinates specialist agents through a strict stage order. Sequential stages —
+		audience analysis, curriculum design, outcomes, assessment, and lesson planning — must complete
+		in order. Once all plans are current, content-level work (lessons, exercises, quizzes, capstone)
+		fans out in parallel.
+	</p>
+	<p>
+		State lives as YAML and Markdown files on disk under <code>courses/&lt;slug&gt;/</code>.
+		This makes every course diffable, versionable, and regenerable. Re-running any agent
+		regenerates its artefact from scratch — there is no append, no state accumulation.
+	</p>
+
+	<h2>The web viewer</h2>
+	<p>
+		A separate Astro application in <code>web/</code> reads the generated course files and
+		renders them as a browsable learning experience. It shows course progress, full lesson
+		content, interactive exercises, and quizzes. It is strictly read-only — it never writes
+		to course files.
+	</p>
+	<Image
+		src={webViewer}
+		alt="The course library in the web viewer, listing four generated courses with their module and lesson counts, difficulty, estimated duration, and a per-course completion bar."
+		loading="lazy"
+	/>
+	<p>
+		The library above is reading straight from <code>courses/</code>. Each card — the module
+		and lesson counts, the difficulty, the estimated hours — is derived from that course's
+		<code>course.yaml</code>, so the viewer never holds course content of its own. Progress is
+		the one exception: it is the learner's, and it lives in their browser.
+	</p>
+	<p>
+		If a course renders incorrectly in the viewer, the fix belongs in the course artefact
+		(upstream), not in the viewer code.
+	</p>
+
+	<h2>Key properties</h2>
+	<ul>
+		<li><strong>Provider-agnostic</strong> — no model or vendor is pinned anywhere in the pipeline</li>
+		<li><strong>Idempotent</strong> — every agent writes whole files; re-running regenerates</li>
+		<li><strong>Mechanically verified</strong> — a PostToolUse hook runs the validator after every write</li>
+		<li><strong>Research-backed</strong> — backward design, Bloom's Taxonomy, cognitive load theory, retrieval practice</li>
+		<li><strong>Parallel where safe</strong> — independent wave tasks run concurrently without merge conflicts</li>
+	</ul>
+</Layout>

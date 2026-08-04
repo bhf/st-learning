@@ -1,0 +1,28 @@
+schema_version: 1
+
+lesson: m01-l03
+
+terms:
+  - term: certificate
+    definition: >-
+      A file naming a hostname and carrying a signature from another party, which the server
+      can only use if it holds the matching private key
+    aliases: []
+
+  - term: certificate authority
+    definition: >-
+      The party whose signature on a certificate vouches that the named hostname belongs to
+      whoever holds the matching private key
+    aliases: []
+
+  - term: handshake
+    definition: >-
+      A short exchange that settles something between two parties before the traffic it
+      protects begins
+    aliases: []
+
+  - term: SNI
+    definition: >-
+      Server Name Indication, the hostname the client states in the clear at the start of the
+      handshake so the server knows which certificate to present
+    aliases: []

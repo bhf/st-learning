@@ -1,0 +1,81 @@
+schema_version: 1
+
+lesson:
+  id: # m01-l01
+  title:
+  outcomes: [] # outcome ids from outcomes.yaml, all of them for this lesson
+  estimated_minutes:
+  terminology_introduced: [] # every term must land in this lesson's glossary fragment
+  references_previous: [] # lesson ids this lesson builds on
+  continuity: # what the writer would otherwise read the previous lesson's prose to learn
+    example_domain: # the running scenario the examples sit in
+    assumed_familiar: [] # terms and skills the learner already holds coming in
+
+# Section types, in the order they may appear:
+#   introduction | motivation | theory | example | guided_practice
+#   independent_practice | reflection | summary | next_lesson
+#
+# Every section except introduction, summary, and next_lesson must cover >= 1 outcome.
+#
+# Any section may carry one optional `diagram`, which the writer renders as a mermaid
+# fence in that section:
+#   diagram:
+#     kind:   # flowchart | sequence | state | class | er | timeline | mindmap | journey | gitgraph
+#     shows:  # the one thing the reader takes from the picture
+sections:
+  - type: introduction
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: motivation
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: theory
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+    diagram:
+      kind:
+      shows:
+
+  - type: example
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: guided_practice
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: independent_practice
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: reflection
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: summary
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:
+
+  - type: next_lesson
+    intent:
+    covers_outcomes: []
+    estimated_minutes:
+    notes_for_writer:

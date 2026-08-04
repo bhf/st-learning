@@ -1,0 +1,260 @@
+schema_version: 1
+
+lesson:
+  id: m01-l01
+  title: From a name to an address
+  outcomes:
+    - m01-l01-o1
+    - m01-l01-o2
+    - m01-l01-o3
+    - m01-l01-o4
+    - m01-l01-o5
+  estimated_minutes: 30
+  terminology_introduced:
+    - hostname
+    - IP address
+    - resolver
+    - record
+    - TTL
+  references_previous: []
+  continuity:
+    example_domain: >-
+      One public HTTPS endpoint reached with `curl -v` from an ordinary Linux shell with no
+      root, and the same hostname queried with `dig` from that shell. Every observation in
+      the lesson is made against that one endpoint and that one hostname.
+    assumed_familiar:
+      - >-
+        Nothing from this course. This is its first lesson, so everything below is knowledge
+        the learner brings from outside it and nothing may be cited as previously taught.
+      - >-
+        Issuing a request with `curl` and reading the status code that comes back
+      - >-
+        Running commands and reading command output in a Linux shell
+      - >-
+        That a request has a method, a URL, headers, and sometimes a body
+      - >-
+        No prior exposure to `dig`, to resolver behaviour, or to the meaning of the line
+        prefixes in verbose `curl` output
+
+sections:
+  - type: introduction
+    intent: >-
+      Establish the starting point of the whole course: the learner types a command, a body
+      comes back, and the gap between the two is what the next four sittings open. State
+      that this sitting reaches only as far as turning a name into an address.
+    covers_outcomes: []
+    estimated_minutes: 2
+    notes_for_writer: >-
+      This is the first session of four sat with gaps between them, so there is no previous
+      lesson to re-establish. Re-establish the course instead: name the four stages that run
+      between Enter and a response body in one sentence each, and say that only the first is
+      this lesson's subject. Do not preview the tooling for the later stages. Do not resolve
+      either misconception here.
+
+  - type: motivation
+    intent: >-
+      Put the instrument itself in question before anything is observed through it, by
+      showing that a request which certainly did several things printed a handful of lines
+      and that the learner has no basis yet for saying which of them are bytes.
+    covers_outcomes: [m01-l01-o2]
+    estimated_minutes: 2
+    notes_for_writer: >-
+      This is misconception #5 and it comes first on purpose: every observation in the rest
+      of the course is made through this output, so a learner who reads it as the wire reads
+      every later lesson as confirmation. Open on the belief as a reasonable one — verbose
+      output looks like a log of traffic — and leave it standing at the end of the section.
+      The theory section immediately after is where it falls. Do not mention resolution here;
+      the second misconception has its own opening later.
+
+  - type: theory
+    intent: >-
+      Establish that a verbose transcript is one client's account of what it did, in which
+      `*` is curl narrating its own state, `>` and `<` are HTTP messages as curl framed and
+      parsed them, and several things that certainly happened printed nothing at all.
+    covers_outcomes: [m01-l01-o1, m01-l01-o2]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Both `must_teach` halves of the prefix rule land here: which character means which, and
+      that `*` is not a third direction but a different kind of line altogether. Give the
+      three prefixes as a set the learner can reproduce from memory, because `m01-l01-o1` is
+      recall and is assessed with the transcript covered. Name the resolver query, the TCP
+      handshake and the TLS records only as events that occurred and printed nothing — name
+      them, do not explain them, and do not gloss them; the connection and the handshake are
+      later lessons' subjects and later lessons' terms. Say plainly that reading a transcript
+      is reading evidence about the exchange rather than the exchange itself, because that
+      distinction is under strain in every remaining lesson of the course.
+    diagram:
+      kind: flowchart
+      shows: >-
+        That only two of the events in a request put a line on screen, and that curl's own
+        commentary is generated rather than received.
+
+  - type: theory
+    intent: >-
+      Replace the dictionary model of a lookup with an answer that is a set of records,
+      obtained from a particular resolver, valid for a stated lifetime, and legitimately
+      different for two clients asking about the same name.
+    covers_outcomes: [m01-l01-o4]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      This is misconception #1 and the diagnostic reports whether the cohort holds it. Open
+      on two engineers getting different answers within a minute and refuse the premise that
+      one of them is wrong, rather than adjudicating between them — an answer that ranks one
+      lookup as fresher fails the formative item. Separate the three terms deliberately: a
+      hostname is a name that gets looked up, an IP address is what a client actually opens a
+      connection to, and a record is the pairing of the two with a lifetime attached. Name
+      the three causes of divergence — a different resolver, a resolver answering from a
+      different location, a record whose TTL expired and was fetched again — because the
+      formative item asks for two of them by name. Say nothing about what happens to the
+      address once it is chosen; the port and the connection belong to the next lesson and
+      naming either here spends terminology this module cannot afford.
+    diagram:
+      kind: sequence
+      shows: >-
+        That the answer a client holds depends on which resolver it asked, so two correct
+        lookups of one name can end at different servers.
+
+  - type: example
+    intent: >-
+      Take one short successful transcript and assign every line to one of the three
+      categories, then show a line that reads like the far end speaking and is not.
+    covers_outcomes: [m01-l01-o1, m01-l01-o2]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Use a transcript short enough to print whole — a dozen lines at most — from the
+      endpoint named in `continuity.example_domain`, and keep every prefix intact. The
+      worked example is where the categorisation becomes a procedure the learner can repeat;
+      the non-example is where it becomes a boundary. Do not introduce a second endpoint.
+    examples:
+      - id: m01-l01-e1
+        kind: worked
+        title: Labelling every line of a successful transcript
+        demonstrates: >-
+          That the category of a line is decided by its first character alone, and that the
+          set of lines is smaller than the set of things that happened.
+        covers_outcomes: [m01-l01-o1, m01-l01-o2]
+        steps:
+          - >-
+            Read only the first character of each line and group the lines by it
+          - >-
+            Assign the `*` lines to curl reporting its own state
+          - >-
+            Assign the `>` lines to the message curl sent
+          - >-
+            Assign the `<` lines to the message that came back
+          - >-
+            Name one event in this request that printed no line at all
+      - id: m01-l01-e2
+        kind: non_example
+        title: The line that reads like the far end and is not
+        demonstrates: >-
+          That a line naming the server, its address and its port is still curl talking, so
+          plausible content is no guide to where a line came from.
+        covers_outcomes: [m01-l01-o2]
+        why_not: >-
+          Not a single byte of it crossed the network. curl composed the sentence out of
+          state it already held, which is why it carries a prefix no received line carries.
+
+  - type: example
+    intent: >-
+      Show what a `dig` answer actually contains, then put two answers for one hostname side
+      by side so the difference is attributable to the resolver rather than to an error.
+    covers_outcomes: [m01-l01-o3, m01-l01-o4]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      This is the only new tool in the lesson, so the worked example carries the whole of
+      `m01-l01-o3` and has to point at strings in real output rather than describe the
+      output in general terms. Print the command and its answer in full and mark the three
+      things the formative item asks for: the name asked about, the addresses returned, and
+      how many there are. The contrasting pair varies the resolver only. The other two causes
+      of divergence, location and an expired TTL, stay in the theory section and are not
+      shown here, because two captured answers cannot hold three things constant and vary
+      one. Say so in a line rather than leaving the reader to notice the gap.
+    examples:
+      - id: m01-l01-e3
+        kind: worked
+        title: Reading a dig answer for one hostname
+        demonstrates: >-
+          Which strings in the output are the question and which are the answer, and that the
+          answer has a count and a lifetime rather than being a single value.
+        covers_outcomes: [m01-l01-o3]
+        steps:
+          - >-
+            Run `dig` against one public hostname
+          - >-
+            Find the line that echoes the name that was asked about
+          - >-
+            Find the answer lines and read the addresses off them
+          - >-
+            Count how many addresses came back
+          - >-
+            Read the lifetime sitting beside each record
+      - id: m01-l01-e4
+        kind: contrasting
+        title: Two resolvers, two answers, one hostname
+        demonstrates: >-
+          That changing only which resolver was asked changes the addresses returned, so a
+          disagreement between two lookups is not evidence that either is stale or wrong.
+        covers_outcomes: [m01-l01-o4]
+        cases:
+          - >-
+            The answer from the machine's own configured resolver
+          - >-
+            The answer from a public resolver, asked at the same moment
+        varies: >-
+          Which resolver was asked. The hostname, the moment and the command are identical.
+
+  - type: guided_practice
+    intent: >-
+      Have the learner obtain an answer for a hostname of their own choosing and then obtain
+      a second one from a different resolver, and read both answers themselves.
+    covers_outcomes: [m01-l01-o3, m01-l01-o4]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Give the command form once and then get out of the way; the learner is competent in a
+      shell and the difficulty here is reading output, not typing. Ask for the same three
+      things the worked example pointed at, in the learner's own output, and then for the
+      second lookup against a named public resolver. Supply a captured pair of answers for a
+      learner whose network blocks the second lookup, and say explicitly that working from
+      the capture is a legitimate way to finish. The two answers may well agree for the
+      hostname a learner picks; say in advance that agreement proves nothing either way,
+      because a learner who finds them identical will otherwise read the exercise as having
+      failed.
+
+  - type: independent_practice
+    intent: >-
+      Close on what this stage looks like when it fails: a transcript that stops after a few
+      lines, with the resolution failure named and nothing beneath it.
+    covers_outcomes: [m01-l01-o5]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      Supply a short failed transcript and ask two things: which line says the name never
+      resolved, and why no line follows it. The second is the one that matters — curl had no
+      address, so nothing later was attempted — and it is what makes this signature
+      recognisable rather than memorised. Hold the line on scope: this section says what a
+      resolution failure looks like, never how to tell it apart from a failure at another
+      stage. Cross-stage attribution is `m02-l01` and needs three signatures the learner does
+      not yet hold. The wrong answer to surface and dismiss is that the server is down.
+
+  - type: summary
+    intent: >-
+      Restate the two things the learner now holds: what a verbose transcript is evidence of,
+      and what a hostname resolves to.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      Two sentences, one per idea, in the vocabulary the lesson introduced. No new claims and
+      no new terms. This is the last thing read before a gap of days, so it is worth stating
+      the resolution result as a set rather than as a value one final time.
+
+  - type: next_lesson
+    intent: >-
+      Point at what has not happened yet: an address has been chosen and nothing has been
+      opened to it.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      One short paragraph. Say that the client now has an address and has sent nothing, and
+      that the next session is about what has to exist before any HTTP byte does. Do not name
+      the port, the socket or the connection as terms — the next lesson introduces all three
+      and the module's terminology budget cannot carry them twice.

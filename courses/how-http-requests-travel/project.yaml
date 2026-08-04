@@ -1,0 +1,258 @@
+schema_version: 1
+
+project:
+  title: The handover note for three runs that disagreed
+  brief: >-
+    A public API your team is about to depend on behaved differently on two of your machines
+    this morning, and the thread about it has already reached a conclusion. One machine got
+    the response the caller wanted. The other ran the same command a few minutes later and
+    got a different code back. A third run, for a larger resource, printed part of a body
+    and stopped. Someone in the thread has written that every run validated over HTTPS with
+    no warning, so the service is safe to send customer records to, and that nobody watching
+    the network could tell which service the team is calling in any case.
+
+    Five artefacts are supplied with this brief, and you are asked to capture nothing: the
+    `dig` answer each machine's resolver returned for the hostname, the three complete
+    `curl -v` transcripts, and one `openssl s_client` capture taken against that hostname.
+    Write the handover note the person on call will read. It has to account for all three
+    runs, say where each run's outcome came from, and settle both claims in the thread. Cite
+    the evidence for every claim you make, because the person reading the note will not have
+    the transcripts open beside it.
+  deliverables:
+    - >-
+      A handover note, written for the person on call, accounting for all three runs and
+      ruling on each of the two claims made in the thread
+    - >-
+      The three transcripts marked up: the four stages of each run, and in each exchange the
+      start line, the end of the header fields, and the end of the body
+  constraints:
+    - >-
+      Everything you need is supplied. No lookup, no capture and no request of your own is
+      required, and no server you run is involved.
+    - >-
+      If you choose to reproduce any of it against a live endpoint, pass `--http1.1`. A
+      public endpoint will very likely negotiate HTTP/2 and print something that does not
+      match the transcripts supplied here.
+    - >-
+      `curl`, `dig`, `openssl s_client` and read-only `ss` are the only tools in play. No
+      root, no browser tooling, no package install.
+    - >-
+      The note is read by a colleague who has not taken this course, so where you first use
+      one of its terms, point at the line in a transcript it refers to.
+  estimated_minutes: 60
+
+milestones:
+  - id: pm1
+    after: m01
+    title: What the transport already settles
+    task: >-
+      Working only from the two `dig` answers, the `openssl s_client` capture, and the
+      stretches of the three transcripts that run before the first HTTP byte, draft the
+      first half of the note. Account for the two machines reaching different addresses.
+      Give, for each run, the address and port its connection was opened to. Then take the
+      two claims in the thread one at a time and say what the evidence supports and what it
+      leaves open. Do not read the request or response blocks yet; they are the second half
+      of the note, and a claim you make now that the message later contradicts is worth
+      finding while it is still a draft.
+    produces: >-
+      A draft first half of the handover note — the transport account of all three runs, and
+      a ruling on each of the two claims
+    marked_by: [rc1, rc2, rc3, rc4]
+    estimated_minutes: 25
+
+  - id: pm2
+    after: m02
+    title: The message joined to it, and the finished note
+    task: >-
+      Read the request and response blocks of all three runs and finish the note. Mark, in
+      each exchange, the start line, the empty line that ends the header fields, and the end
+      of the body, and say what told the receiver where each body ended. Sort the header
+      fields into what the client is asserting about itself and what the server is asserting
+      about the response. Say what each status line is claiming and what it asks of the
+      client next. Then join the two halves: attribute each run's outcome to a stage, and go
+      back over the first half and correct anything the message blocks turned out to
+      contradict. The finished note is marked as one document, so the first half is in scope
+      again here.
+    produces: >-
+      The finished handover note and the three marked-up transcripts
+    marked_by: [rc1, rc3, rc5, rc6, rc7, rc8]
+    estimated_minutes: 35
+
+rubric:
+  - id: rc1
+    criterion: >-
+      Rests every claim in the note on the right kind of line, keeping curl's account of its
+      own state apart from the message the exchange carried
+    assesses_skill: >-
+      Read a `curl -v` transcript and separate curl's account of its own state from the
+      HTTP message it sent and received
+    module: m01
+    levels:
+      not_yet: >-
+        Quotes lines as evidence without saying which are curl's own account and which are
+        the message, or supports a statement about the server with a line beginning `*`.
+      developing: >-
+        Sorts the three prefixes correctly when marking up the transcripts, but at least one
+        claim in the note about what the far end did rests on a line curl wrote about itself.
+      proficient: >-
+        Supports every claim about the far end with a line the server sent, and every claim
+        about what the client did with curl's own account of it, and names at least one thing
+        that certainly happened in these runs and printed no line at all.
+
+  - id: rc2
+    criterion: >-
+      Accounts for the two machines reaching different addresses from the resolver's answer
+      rather than from a change at the far end, and carries that account through to the
+      responses the two runs received
+    assesses_skill: >-
+      Explain why two clients resolving one hostname can legitimately reach different
+      servers
+    module: m01
+    levels:
+      not_yet: >-
+        Ranks one `dig` answer as the correct or the fresher one, or explains the difference
+        by the service having changed between the two runs.
+      developing: >-
+        States that neither answer is wrong and names a cause — a different resolver, a
+        different location, a record whose TTL expired between the lookups — but leaves the
+        two runs' outcomes standing as unrelated facts.
+      proficient: >-
+        Names a cause for the two answers differing and uses it to account for the two runs
+        receiving different status lines, while stating that neither machine reached a wrong
+        server.
+
+  - id: rc3
+    criterion: >-
+      Holds the connection and the message that travelled over it apart when accounting for
+      the run that stopped mid-body, and names the endpoint each connection was opened to
+    assesses_skill: >-
+      Distinguish the TCP connection from the HTTP request that travels over it, and name
+      the address and port it was opened to
+    module: m01
+    levels:
+      not_yet: >-
+        Reports the runs without an address and port, or reads the connection and the request
+        as one event — for instance that the third run's request opened a connection that the
+        server then closed on it.
+      developing: >-
+        Names the address and port each connection was opened to, and states that the request
+        travelled over a connection that already existed, but explains the third run's
+        stopping as the server having sent a short body.
+      proficient: >-
+        Names the address and port for each run's connection, states that each request
+        travelled over a connection opened before any HTTP byte existed, and separates the
+        two endings in the third run — by its own `chunked encoding` framing the body was
+        still unfinished when the transcript stopped, so what ended was the connection and
+        not the message.
+
+  - id: rc4
+    criterion: >-
+      Settles both claims in the thread against what the handshake establishes and what the
+      request leaves legible on the path
+    assesses_skill: >-
+      State what a completed TLS handshake proves about the peer and what it leaves
+      visible to an observer on the path
+    module: m01
+    levels:
+      not_yet: >-
+        Endorses either claim — that the clean run vouches for the operator, or that an
+        observer can tell nothing about the destination — or rejects both without saying what
+        the handshake does establish.
+      developing: >-
+        States that the certificate was issued for the hostname asked for and signed by a
+        certificate authority the client already trusted, but answers the second claim only
+        with the traffic being encrypted, naming nothing that stayed readable.
+      proficient: >-
+        Holds the narrow claim — the peer holds the key for a name a certificate authority
+        vouched for — apart from who operates that machine and whether its response is sound,
+        and lists what an observer keeps: the destination address and port, and the hostname
+        the client sent in SNI, while the start line, the header fields and the body stay
+        unreadable.
+
+  - id: rc5
+    criterion: >-
+      Marks the boundaries in both directions of all three exchanges and names what told the
+      receiver where each body ended, including the one whose body never reached its end
+    assesses_skill: >-
+      Locate the start line, the header block and the body in a request and in a
+      response, and say what told the receiver where the body ended
+    module: m02
+    levels:
+      not_yet: >-
+        Marks boundaries in the responses only, or places the end of a body at the last line
+        the transcript printed.
+      developing: >-
+        Marks the start line, the empty line ending the header fields, and the end of the
+        body in the two runs that completed, and names the delimiter in each, but records the
+        third run's body as simply missing.
+      proficient: >-
+        Marks all three boundaries in the request and the response of every exchange, names
+        `Content-Length` in the completed runs and `chunked encoding` in the third as what
+        told the receiver where the body ended, and states for the third what should have
+        arrived and did not.
+
+  - id: rc6
+    criterion: >-
+      Sorts the header fields of the runs into the two kinds of assertion, and uses the
+      `Host` header field to account for one hostname arriving at two different addresses
+    assesses_skill: >-
+      Sort the headers in a transcript into what the client is asserting about itself and
+      what the server is asserting about the response it returned
+    module: m02
+    levels:
+      not_yet: >-
+        Groups header fields by which ones look familiar, or lists their names without saying
+        what any sender is asserting by including one.
+      developing: >-
+        Places every sent header field on the client side and every received one on the
+        server side and says what three of them assert, but connects none of them to the
+        transport account in the first half of the note.
+      proficient: >-
+        Sorts every header field into the two kinds, states what three of them assert rather
+        than restating their names, and names `Host` as what told the machine at each address
+        which site the request was for — the same hostname the resolver was given and the
+        same one the client sent in SNI before anything was encrypted.
+
+  - id: rc7
+    criterion: >-
+      Reads each run's status line as a claim the server is making, and states what its
+      arrival settles about the stages that ran before it
+    assesses_skill: >-
+      Interpret a status code as a claim the server is making, and state what it does not
+      tell you about which stage produced the outcome
+    module: m02
+    levels:
+      not_yet: >-
+        Reports the codes by number or by name, or reads the run that came back with the
+        unwanted code as the service being down.
+      developing: >-
+        States what each server is asserting about the request it received and what it asks
+        of the client next, but treats the status line as identifying where the outcome came
+        from.
+      proficient: >-
+        States the claim each status line makes and what it asks of the client next, and
+        states that the arrival of a status line at all establishes that resolution, the
+        connection and the handshake completed, while naming none of them as the source of
+        the outcome.
+
+  - id: rc8
+    criterion: >-
+      Attributes each of the three runs' outcomes to a stage from the supplied transcripts
+      alone, citing evidence for each and saying what the attribution rules out
+    assesses_skill: >-
+      Attribute a failed request to resolution, connection, TLS, or the HTTP exchange
+      using client-side evidence alone
+    module: m02
+    levels:
+      not_yet: >-
+        Gives two runs the same stage, or names a stage with no line quoted and no missing
+        line named — for instance attributing the third run to the server without saying what
+        in the transcript points there.
+      developing: >-
+        Attributes each outcome to a stage and quotes a line for the run that carries an
+        error, but rests the third run on the body looking short rather than on what its
+        framing said would end it.
+      proficient: >-
+        Gives each run a different attribution, cites for each either a line that was printed
+        or a line that should have been printed and was not, and rules out the earlier stages
+        on the grounds of what each run got as far as producing.

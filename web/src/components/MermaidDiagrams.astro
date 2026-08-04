@@ -1,0 +1,114 @@
+---
+/**
+ * Draws the Mermaid diagrams a lesson carries, and offers each one full screen.
+ *
+ * The lesson file holds the diagram as a ```mermaid block and that is the only
+ * copy; [markdown.ts](../lib/markdown.ts) turns it into a `pre.mermaid` and the
+ * browser draws it here. Nothing is pre-rendered to an image, so a regenerated
+ * lesson cannot leave a stale picture behind.
+ *
+ * The library is a large dependency, so it is imported only on a page that
+ * actually has a diagram on it.
+ */
+---
+
+<dialog class="diagram-modal" aria-label="Enlarged diagram">
+  <button type="button" class="diagram-modal__close" aria-label="Close diagram">Close</button>
+  <div class="diagram-modal__canvas"></div>
+</dialog>
+
+<script>
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>('pre.mermaid'));
+
+  if (nodes.length > 0) {
+    const styles = getComputedStyle(document.documentElement);
+    const token = (name: string, fallback: string) =>
+      styles.getPropertyValue(name).trim() || fallback;
+
+    const { default: mermaid } = await import('mermaid');
+
+    // `base` plus the site's own tokens, rather than a packaged theme: a diagram
+    // in the default palette next to a lesson in this one reads as an embed from
+    // somewhere else. This also follows the light and dark schemes for free.
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: token('--font-sans', 'system-ui'),
+      themeVariables: {
+        fontSize: '15px',
+        background: token('--bg-sunken', '#f6f7f9'),
+        primaryColor: token('--accent-soft', '#e8f0fd'),
+        primaryTextColor: token('--text', '#1b1f24'),
+        primaryBorderColor: token('--accent', '#1f5fbf'),
+        secondaryColor: token('--bg-raised', '#ffffff'),
+        tertiaryColor: token('--bg', '#ffffff'),
+        lineColor: token('--border-strong', '#c2c9d1'),
+        textColor: token('--text', '#1b1f24'),
+      },
+      flowchart: { useMaxWidth: true, htmlLabels: true },
+      sequence: { useMaxWidth: true },
+    });
+
+    try {
+      await mermaid.run({ nodes });
+    } catch {
+      // A diagram that will not parse leaves its source on the page, which is
+      // more use to whoever has to fix it than an empty box would be.
+      for (const node of nodes) node.dataset.diagramFailed = 'true';
+    }
+
+    // --- full screen ---------------------------------------------------
+    // A diagram is drawn into the prose column, which is deliberately narrow.
+    // Anything past four or five nodes is legible there and not comfortable, so
+    // each one can be reopened against the whole viewport.
+    const modal = document.querySelector<HTMLDialogElement>('.diagram-modal');
+    const canvas = modal?.querySelector<HTMLElement>('.diagram-modal__canvas');
+
+    if (modal && canvas) {
+      const open = (svg: SVGElement, label: string) => {
+        const copy = svg.cloneNode(true) as SVGElement;
+        // Mermaid caps the drawing at the width it was first laid out for.
+        // Dropping that lets the viewBox scale it to whatever room there is.
+        copy.style.maxWidth = 'none';
+        copy.removeAttribute('width');
+        copy.removeAttribute('height');
+        // Replacing rather than appending is also the cleanup: whatever was
+        // shown last goes, however the dialog was dismissed.
+        canvas.replaceChildren(copy);
+        modal.setAttribute('aria-label', label);
+        modal.showModal();
+      };
+
+      const hide = () => {
+        modal.close();
+        canvas.replaceChildren();
+      };
+
+      for (const node of nodes) {
+        const svg = node.querySelector('svg');
+        const container = node.closest<HTMLElement>('.diagram');
+        if (!svg || !container) continue;
+
+        const title = svg.querySelector('title')?.textContent?.trim() || 'diagram';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'diagram__expand';
+        button.textContent = 'Expand';
+        button.setAttribute('aria-label', `Expand diagram: ${title}`);
+        button.addEventListener('click', () => open(svg, title));
+        container.append(button);
+      }
+
+      modal.querySelector('.diagram-modal__close')?.addEventListener('click', hide);
+      // A click on the backdrop lands on the dialog itself, never on its
+      // contents, which is the only way to tell the two apart.
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) hide();
+      });
+      // Escape closes the dialog without going through `hide`, which leaves the
+      // copy in a hidden dialog until the next `open` replaces it. Clearing it
+      // on the `close` event instead would race that `open`.
+    }
+  }
+</script>

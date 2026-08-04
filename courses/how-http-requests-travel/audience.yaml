@@ -1,0 +1,94 @@
+schema_version: 1
+
+learner_profile:
+  experience: beginner
+  industry: general
+  language: en
+  time_available: "120 minutes total, four 30 minute sessions with spacing between them"
+  motivation:
+    - >-
+      Explain what happened between pressing Enter and seeing a response body, instead of
+      treating the gap as opaque
+    - >-
+      Attribute a failed request to the stage that produced it rather than guessing that the
+      server is down
+  prerequisites:
+    assumed:
+      - >-
+        Can issue a request with `curl` and read the status code that comes back
+      - >-
+        Comfortable running commands and reading command output in a Linux shell
+      - >-
+        Knows that a request has a method, a URL, headers, and sometimes a body
+    must_teach:
+      - >-
+        How to read the line prefixes in `curl -v` output, where `*` is curl's own
+        commentary, `>` is what curl sent, and `<` is what came back
+      - >-
+        The distinction between a hostname, an IP address, and a port
+      - >-
+        What the headers the course inspects actually do, beyond `Host` — which are the
+        client stating something about itself, and which are the server describing the
+        response it is returning
+      - >-
+        How a response body is delimited, by a `Content-Length` the sender knows in advance
+        or by chunked transfer encoding when it does not
+      - >-
+        How to interpret a status code rather than only recognise it — what each class
+        asserts, and what a code does and does not tell you about which stage produced the
+        outcome
+  constraints:
+    - >-
+      Tooling is `curl` and the standard Linux CLI only, with `dig` and `openssl s_client`
+      for inspection and read-only use of `ss` and `tcpdump`
+    - >-
+      No root access, so no packet capture that requires it, and nothing that needs a
+      package install beyond a normal Linux developer machine
+    - >-
+      No browser devtools and no server the learner runs, so every observation is made from
+      the client side against a public HTTP endpoint
+    - >-
+      HTTP/1.1 is the spine of the course; HTTP/2 and HTTP/3 get at most one honest passage
+      on what changes and are not taught in depth
+    - >-
+      Four sessions of 30 minutes, sat separately with spacing between them, so each lesson
+      must stand alone and open by re-establishing where the previous one stopped
+  common_misconceptions:
+    - misconception: >-
+        A hostname maps to one fixed IP address, so a lookup is a dictionary lookup that
+        everyone gets the same answer from
+      correction: >-
+        A lookup returns a set of records that can differ by resolver, by location, and over
+        time, and that expire. The client picks one address from that answer and connects to
+        it, so two people running the same command can legitimately reach different servers.
+      address_in: m01-l01
+    - misconception: >-
+        Sending the request is what opens the connection, and a new one is opened for every
+        request
+      correction: >-
+        A TCP connection to an address and port is established by its own handshake before a
+        single HTTP byte is sent, and it is a separate thing from the request that travels
+        over it. One connection can carry several requests in sequence.
+      address_in: m01-l02
+    - misconception: >-
+        A padlock, or a request that succeeds over HTTPS, means the server is trustworthy
+      correction: >-
+        Certificate validation proves that the peer holds the private key for a name a
+        trusted authority vouched for. It says nothing about who operates the server or
+        whether what it returns is safe or correct.
+      address_in: m01-l03
+    - misconception: >-
+        HTTPS hides everything about the request, so an observer cannot tell where it went
+      correction: >-
+        Encryption covers the request line, the headers, and the body. The destination
+        address, and the hostname the client asks for in SNI, are visible to anyone on the
+        path, as is the size and timing of what is exchanged.
+      address_in: m01-l03
+    - misconception: >-
+        The output of `curl -v` is the traffic on the wire
+      correction: >-
+        It is one client's account of what it did. Lines beginning `*` are curl narrating
+        its own state, and `>` and `<` show HTTP messages as curl framed and parsed them.
+        Nothing at the TCP or TLS record level appears there at all, which is why some
+        failures have to be read with a different tool.
+      address_in: m01-l01

@@ -1,0 +1,282 @@
+schema_version: 1
+
+lesson: m01-l02
+
+exercises:
+  - id: m01-l02-x1
+    exercises: m01-l02-o2
+    kind: analysis
+    estimated_minutes: 9
+    setup: |-
+      Nothing to run. Everything you need is below, plus somewhere to write your marks.
+
+      A colleague ran one `curl` command that asked the same host for two URLs, and sent
+      you the output. Lines mentioning neither the connection nor a request have been cut,
+      and every cut is marked. No line beginning `* Connected` and no line beginning `>`
+      was removed.
+
+      ```text
+      $ curl --http1.1 -sv -o /dev/null -o /dev/null https://example.org/ https://example.org/domains/
+      *   Trying 93.184.215.14:443...
+      * Connected to example.org (93.184.215.14) port 443
+      [lines cut]
+      > GET / HTTP/1.1
+      > Host: example.org
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      [lines cut]
+      * Connection #0 to host example.org left intact
+      * Re-using existing connection with host example.org
+      > GET /domains/ HTTP/1.1
+      > Host: example.org
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      [lines cut]
+      * Connection #0 to host example.org left intact
+      ```
+    task: >-
+      Your colleague has already made up their mind. They say the transcript shows two
+      connections, one per request, and that each `GET` line is where its own connection was
+      opened.
+
+
+      Settle it from the transcript. Mark the point where the connection was established, and
+      the point where each request began. Then state how many TCP connections this run opened
+      and how many requests it sent, and quote the address and the port the connection was
+      opened to.
+
+
+      Now the part that decides whether your count means anything. Suppose the run had
+      stopped between your connection mark and the first `>` line. Would the server have seen
+      a request? Say what in the transcript is your evidence.
+
+
+      One more. A second run asked the same host for the same two URLs. It sent the same two
+      requests, and its transcript carries two `* Connected` lines rather than one. Say what
+      must have differed about the way those requests were issued.
+    hints:
+      - >-
+        Read the `*` lines on their own first, and leave the `>` and `<` lines alone while
+        you do it. Curl narrates its own state on `*` lines, and a connection is curl's own
+        state rather than something it sent.
+      - >-
+        Two `*` lines mention the connection after the first request block. One reports what
+        curl did with the connection when the second URL came round.
+      - >-
+        Count `* Connected` lines and `> GET` lines separately, and compare the two numbers.
+        For the last part, ask what a second, separate `curl` process has available to it
+        that a single process running two URLs in a row does not.
+    solution: |-
+      One connection, two requests.
+
+      The connection was established at `* Connected to example.org (93.184.215.14) port
+      443`. That is the only line in the run reporting a connection being opened, and it
+      stands above both request blocks. It was opened to the address `93.184.215.14` and the
+      port `443`.
+
+      The first request began at `> GET / HTTP/1.1` and the second at `> GET /domains/
+      HTTP/1.1`. Between them sits `* Re-using existing connection with host example.org`,
+      which is curl reporting that it did not open a second one. The request after that line
+      travelled over the connection that was already there.
+
+      Had the run stopped between the connection mark and the first `>` line, the server
+      would have seen no request at all. Your evidence is an absence: no `>` line appears
+      before that point, and `>` is what curl sent. The connection was complete and nothing
+      had been written over it yet.
+
+      So your colleague is wrong twice. There is one connection rather than two, and a
+      `> GET` line is a request being sent over a connection that already existed, never the
+      thing that opened it.
+
+      In the second run, the two requests were issued as two separate `curl` invocations
+      instead of one invocation given two URLs. The second process had no connection of its
+      own to re-use, so it opened one. Two connections carried the same two requests, which
+      is the point: the two counts move independently.
+    success_criteria: >-
+      Counts one TCP connection and two requests. Places the connection mark at the single
+      `* Connected` line and each request mark at its own `> GET` line. Quotes
+      `93.184.215.14` as the address and `443` as the port. States that the server would have
+      seen no request had the run stopped between those marks, and gives the absence of any
+      `>` line before that point as the evidence. Attributes the second run's extra
+      connection to the requests being issued as two separate invocations, with the request
+      count unchanged. A count of two connections, or an answer treating a `> GET` line as
+      the thing that opened the connection, does not meet this.
+
+  - id: m01-l02-x2
+    exercises: m01-l02-o3
+    kind: hands_on
+    estimated_minutes: 12
+    setup: |-
+      Two shells on the same machine, under an ordinary user account. No root is needed:
+      `ss` reads kernel state and shows you your own sockets without any privilege. Pick a
+      public HTTPS endpoint you can reach — the one the lesson used is fine.
+
+      If your network will not hold a transfer open long enough to look at, work from the
+      capture below and say that is what you did. Both parts of it were taken on one machine
+      while a single transfer was running.
+
+      ```text
+      $ curl --http1.1 -v --limit-rate 20 -o /dev/null https://example.org/
+      *   Trying 93.184.215.14:443...
+      * Connected to example.org (93.184.215.14) port 443
+      [transfer still running when the listing below was taken]
+      ```
+
+      ```text
+      $ ss -tn
+      State   Recv-Q  Send-Q     Local Address:Port      Peer Address:Port
+      ESTAB   0       0          192.168.1.24:51482      93.184.215.14:443
+      ESTAB   0       0          192.168.1.24:44118      140.82.121.6:443
+      ESTAB   0       0          192.168.1.24:39004      34.107.243.93:443
+      ```
+    task: >-
+      A transfer is running and you have no way to see inside curl while it does. Establish
+      from outside it that your client is holding a socket to that endpoint, and work out
+      which row of the output is yours.
+
+
+      In the first shell, start a transfer slow enough that it is still going while you work
+      on it. In the second, list the TCP connections the machine holds, with addresses left
+      numeric. Then find the single row that belongs to your transfer.
+
+
+      Write down four things: that row's local endpoint, its remote endpoint, its state, and
+      what told you the row was yours rather than another program's. Finish with a fifth —
+      say what the row tells you about which URL was requested over it.
+    hints:
+      - >-
+        A transfer that finishes before you reach the second shell cannot be looked at. Curl
+        can be told how slowly to read, and a low enough rate buys you a minute of a page
+        that would otherwise arrive at once.
+      - >-
+        Restrict the listing to TCP connections and keep the addresses numeric. Names
+        resolving while you read make the rows harder to match, not easier.
+      - >-
+        Curl printed the address and the port it connected to, in that order. One column of
+        one row carries both of those values.
+      - >-
+        If two rows share the same remote endpoint, the local port is the only thing telling
+        them apart. Nothing about a row's position in the output makes it yours.
+    solution: |-
+      In the first shell, start something slow and leave it alone:
+
+      ```text
+      $ curl --http1.1 -v --limit-rate 20 -o /dev/null https://example.org/
+      *   Trying 93.184.215.14:443...
+      * Connected to example.org (93.184.215.14) port 443
+      ```
+
+      In the second shell, while that is still running:
+
+      ```text
+      $ ss -tn
+      State   Recv-Q  Send-Q     Local Address:Port      Peer Address:Port
+      ESTAB   0       0          192.168.1.24:51482      93.184.215.14:443
+      ESTAB   0       0          192.168.1.24:44118      140.82.121.6:443
+      ```
+
+      The first row is the one. Its remote endpoint, `93.184.215.14:443`, is the address and
+      the port curl reported connecting to; the second row points at another address and
+      belongs to another program. Its local endpoint is `192.168.1.24:51482` — your machine's
+      address, and a port the kernel picked for this socket rather than one you chose. Its
+      state is `ESTAB`, which is one of several states a socket can be in.
+
+      Your numbers will not match these. The local port especially is picked afresh every
+      time, so running the same transfer again gives a different one.
+
+      What made the row yours is the remote endpoint matching what curl printed. Position
+      tells you nothing: the order changes between runs, and another program on the machine
+      can be talking to the same host.
+
+      Nothing in the row names a URL, and nothing says whether a request was sent at all.
+      The socket is your client's end of the TCP connection, and the kernel holds it whether
+      one request, three requests or none have travelled over it. Requests are not a thing
+      `ss` can see.
+    success_criteria: >-
+      Produces one row and names its local address and port, its remote address and port, and
+      its state. Identifies the row by its remote endpoint matching the address and the port
+      curl reported connecting to, and says so — not by where the row sat in the output.
+      States that no column names a URL or a request, and that the socket is the client's end
+      of the TCP connection. Where two rows share a remote endpoint, names the local port as
+      what separates them. An answer worked from the supplied capture counts, and is complete
+      only if it says that is what happened.
+
+  - id: m01-l02-x3
+    exercises: m01-l02-o2
+    kind: analysis
+    estimated_minutes: 7
+    setup: |-
+      Nothing to run. Two captures are supplied, and they were taken at the same moment on
+      one machine.
+
+      A colleague started a run that asks one host for two URLs in sequence, and took a
+      listing of the TCP connections the machine held while that run was still in flight.
+
+      ```text
+      $ curl --http1.1 -sv -o /dev/null -o /dev/null https://example.org/ https://example.org/domains/
+      *   Trying 93.184.215.14:443...
+      * Connected to example.org (93.184.215.14) port 443
+      [run still in progress when the listing below was taken]
+      ```
+
+      ```text
+      $ ss -tn
+      State   Recv-Q  Send-Q     Local Address:Port      Peer Address:Port
+      ESTAB   0       0          192.168.1.24:51482      93.184.215.14:443
+      ESTAB   0       0          192.168.1.24:44118      140.82.121.6:443
+      ```
+    task: >-
+      Your colleague reads the listing and concludes that the second request never happened.
+      Their reasoning is that two requests would need two sockets, and the listing shows one
+      row pointing at that host.
+
+
+      They have thrown the run away, so you cannot re-run it. Answer them from the two
+      captures alone.
+
+
+      Say how many sockets the client holds to that endpoint, and how many requests the
+      listing proves were sent. Then say what the listing would have looked like if the
+      second request had been sent, and whether that differs from what is in front of you.
+      Finish by naming where the mistake in their reasoning is.
+    hints:
+      - >-
+        Decide first which of the two rows could belong to this run at all. One of them
+        points at an address the curl output never mentions.
+      - >-
+        Take that row column by column and ask, of each column, what it would have to show
+        differently once a second request had been sent.
+      - >-
+        Your colleague is claiming a listing rules something out. Ask what else the same
+        listing is consistent with, and how many of those possibilities it separates.
+    solution: |-
+      One socket to that endpoint, and the listing proves nothing whatever about requests.
+
+      The row carrying `93.184.215.14:443` as its remote endpoint is the client's end of one
+      TCP connection to that host. The other row points somewhere the curl output never
+      names, so it belongs to something else on the machine.
+
+      No column of that row counts requests, names a URL, or reports that anything was sent.
+      The same row is what you would see if no request had gone yet, if one had, or if both
+      had and the second response was still arriving. The listing is consistent with all
+      three, so it cannot single out the one your colleague picked.
+
+      Had the second request been sent, the listing would look exactly as it does now. That
+      is the finding, and it is where their reasoning fails: they read a count of sockets as
+      a count of requests. One connection carries several requests in sequence, so the two
+      counts are free to differ, and `ss` reports only one of them.
+
+      What would answer the question is the transcript, where curl prints a `>` line for each
+      request it sent. The listing and the transcript answer different questions, and this is
+      the one only the transcript can answer.
+    success_criteria: >-
+      Names one socket to that endpoint and identifies it by the remote address and port
+      rather than by position. States that the listing proves nothing about how many requests
+      were sent, and that the row would be identical whether the second request had been sent
+      or not. Rejects the conclusion and names the reason — a count of sockets is not a count
+      of requests, because one TCP connection carries several requests in sequence. An answer
+      reading the single row as evidence that only one request was sent does not meet this.

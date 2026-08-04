@@ -1,0 +1,362 @@
+schema_version: 1
+
+lesson:
+  id: m02-l01
+  title: Reading the exchange end to end
+  outcomes:
+    - m02-l01-o1
+    - m02-l01-o2
+    - m02-l01-o3
+    - m02-l01-o4
+    - m02-l01-o5
+  estimated_minutes: 30
+  terminology_introduced:
+    - start line
+    - status line
+    - header field
+    - Content-Length
+    - chunked encoding
+  references_previous:
+    - m01-l01
+    - m01-l02
+    - m01-l03
+  continuity:
+    example_domain: >-
+      The same public HTTPS endpoint the three `m01` lessons used, reached with `curl -v`
+      from an ordinary Linux shell with no root. This lesson adds no tool and no second
+      host. What it adds are supplied artefacts against that same endpoint: one complete
+      verbose transcript of a successful request, printed whole; one response whose body is
+      delimited by a stated length and one delimited by chunked encoding; three responses
+      carrying different status codes; and two runs that went wrong, one stopping in the
+      handshake and one returning a status code.
+    assumed_familiar:
+      - >-
+        The line prefixes in verbose `curl` output — `*` is curl narrating its own state,
+        `>` is what curl sent, `<` is what came back — taught in `m01-l01`, and that a
+        transcript is one client's account of the exchange rather than the traffic on the
+        wire. This lesson revisits that second point rather than assuming it settled
+      - >-
+        The terms `hostname`, `IP address`, `resolver`, `record` and `TTL` from `m01-l01`,
+        `port`, `TCP connection` and `socket` from `m01-l02`, and `handshake`,
+        `certificate`, `certificate authority` and `SNI` from `m01-l03`. All twelve are to
+        be reused freely and none may be redefined here
+      - >-
+        That a hostname resolves to a set of records that varies by resolver and by
+        location, and that the client picks one address out of that answer
+      - >-
+        That a connection is opened to an address and a port, is complete before the first
+        HTTP byte exists, and can carry several requests in sequence
+      - >-
+        That a completed handshake supports one narrow claim about the peer, and that the
+        destination address and the hostname sent in SNI stay legible on the path while the
+        request line, the headers and the body do not
+      - >-
+        `dig`, `ss` and `openssl s_client`, each met once. None of them is used in this
+        lesson and none may be introduced again
+      - >-
+        Three failure signatures — resolution, connection, TLS — each taught on its own and
+        deliberately never held against another. This is the lesson where they are, and the
+        learner has never been asked to discriminate before
+      - >-
+        Nothing about the structure of an HTTP message. `m01-l03` explicitly deferred the
+        start line, the status line, header fields, `Content-Length` and chunked encoding
+        to this lesson, so all five arrive here from nothing
+      - >-
+        From outside the course: issuing a request with `curl`, working in a Linux shell,
+        and that a request has a method, a URL, headers and sometimes a body
+      - >-
+        Recognising a status code on sight and reading its value out of output. This is
+        assumed and is the floor `m02-l01-o3` builds on. What a code asserts is not
+        assumed, and no section may treat the two as one thing
+
+sections:
+  - type: introduction
+    intent: >-
+      Re-establish where the previous sitting stopped — three stages behind the learner, a
+      protected channel open, and not one byte of the message read — and state that this
+      sitting reads the message and then reads the whole run as one trace.
+    covers_outcomes: []
+    estimated_minutes: 2
+    notes_for_writer: >-
+      Fourth and last of four sessions sat with gaps between them, so open by
+      re-establishing rather than recapping. The opening line is the one the previous
+      lesson closed on: resolution, connection and the handshake have all run, the `>` and
+      `<` blocks have been on screen since the first lesson, and not one of them has been
+      read. Cite that lesson by both its title, What TLS proves and what it leaves visible,
+      and its id, `m01-l03`; the citation is required and this is where it is owed. Say in
+      one sentence that this sitting does two things — reads the message those three stages
+      carried, and then reads one whole run from the top as a single trace — and that the
+      second is what the course was for. Say once that no new tool appears in this lesson,
+      because it is true of no other lesson and it is what makes this one affordable. Do
+      not name any part of the message yet.
+
+  - type: motivation
+    intent: >-
+      Put the blocks the learner has been looking at for three sittings back in question:
+      the `>` and `<` lines are not a printout of the bytes but curl's own parse of a
+      message it framed itself, which is why there is something in them to read.
+    covers_outcomes: [m02-l01-o1]
+    estimated_minutes: 2
+    notes_for_writer: >-
+      This is the planned second pass at misconception #5, corrected in `m01-l01` and met
+      again here; cite that lesson by both its title, From a name to an address, and its
+      id, `m01-l01`. It is not a repetition, and the writer should not treat it as one. In
+      `m01-l01` `>` and `<` were labels for direction, which was all the learner needed to
+      sort lines. Here they become something stronger: curl printed those lines because it
+      had already found where each one started and stopped, so the blocks are evidence that
+      the message has boundaries in it. Pose the question and leave it open — what did curl
+      have to know about those bytes in order to print them as separate lines at all? The
+      theory section answers it. Do not answer it here, and do not name `start line`,
+      `header field` or either delimiter yet.
+
+  - type: theory
+    intent: >-
+      Establish that an HTTP message is delimited text in a fixed order — a start line, a
+      block of header fields, then a body — and that the receiver never guesses where a
+      part ends, because a body ends either at a length the sender stated in advance or at
+      the terminator of chunked encoding.
+    covers_outcomes: [m02-l01-o1]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      Four of the lesson's five terms land here — `start line`, `status line`,
+      `header field`, `Content-Length` — and the fifth, `chunked encoding`, lands with
+      them; there is no later section to spread them over. Give the shape once and in
+      order: a start line, header fields one per line, an empty line, then the body. Say
+      that `start line` is the generic name for the first line of either message and that
+      the response's start line is the status line, so the learner has one word for the
+      position and one for the response's instance of it. Then take the two halves
+      `m02-l01-o1` merges separately, because the merge was made to fit the sitting and not
+      because they are one idea. The first half is position: which part is where, and that
+      the empty line is what ends the header block rather than the appearance of body text
+      beneath it. The second half is delimitation, and it is the harder one: the receiver
+      is reading a stream and cannot see an end, so a `Content-Length` is the sender saying
+      how many bytes to read, and chunked encoding is the sender saying it will announce
+      each piece as it goes and mark the last one with a zero-length chunk. State the
+      consequence the second half turns on, because `m02-l01-a2` asks for it directly: the
+      choice records what the sender knew when it began writing, not how big the body
+      turned out to be. Close with the course's one honest passage on HTTP/2 and HTTP/3 —
+      the parts of the message and their meanings are the same, but they are carried as
+      binary frames rather than as delimited text, so the delimiters taught here are
+      HTTP/1.1's answer to a question every version has to answer. Keep it to a short
+      paragraph, introduce no vocabulary from it, and name the `--http1.1` flag once so a
+      learner whose own runs negotiate something else can reproduce the transcripts. Do not
+      explain streams, multiplexing or QUIC.
+    diagram:
+      kind: flowchart
+      shows: >-
+        That the boundaries of a message fall in a fixed order and only the last of them
+        has two possible forms, so a receiver reading in one pass always knows what it is
+        looking for next.
+
+  - type: theory
+    intent: >-
+      Establish that the header fields and the status line are all assertions by whoever
+      sent them — the client about itself and its request, the server about the response it
+      is returning — so reading a header or a code means reading a claim rather than
+      recognising a name.
+    covers_outcomes: [m02-l01-o2, m02-l01-o3]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      No new terms here; `header field` and `status line` both arrived in the previous
+      section and this one uses them. Two moves, in this order. First the sort: every
+      header in the `>` block is the client asserting something about itself or about what
+      it will accept, and every header in the `<` block is the server describing the
+      response it is returning. Work three by name, because `m02-l01-a3` asks for three and
+      rejects a restatement of the header's own name as its meaning — `Host` names which
+      site at that address the request is for, `Accept` states what the client is willing
+      to receive, `Content-Type` states how the returned bytes are to be read. `Host` is
+      where this module repays the first: the value in it is the same `hostname` the
+      resolver was given, and the same hostname the client had already stated once in SNI
+      before the encryption began. Say that outright, using both words — it is the one
+      place in the course where the same name is shown sitting on both sides of the line
+      `m01-l03` drew between what is legible on the path and what is not, and it is why an
+      address alone does not tell a server which site was asked for. Second, the status
+      line, and hold the profile's line absolutely: recognising a code is what this learner
+      already had, so spend no time on which number is which. Teach what a code asserts
+      about the request the server received and what it asks of the client next, and give
+      the three the formative item uses — addressed elsewhere and reissue at the location
+      given; nothing at the path asked for and nothing further being asked; presently
+      unable and a later attempt may succeed. Say plainly that naming the code is not
+      answering the question. Leave the other thing a code carries — that its arrival is
+      evidence about the earlier stages — entirely alone; it belongs to the trace and is
+      planted there.
+
+  - type: example
+    intent: >-
+      Mark the three ends in one real response, then put two responses side by side whose
+      bodies end by different means, so the delimiter is seen being chosen rather than
+      described.
+    covers_outcomes: [m02-l01-o1]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Both examples come from the endpoint named in `continuity.example_domain`; do not
+      introduce a second host. Print the response blocks whole and keep every prefix
+      intact, because the learner is being asked to point at characters on screen. The
+      worked example is where the three boundaries become marks the learner can repeat; the
+      contrast is where the second half of the merged outcome gets its own evidence, and it
+      is the pair `m02-l01-a2` is rehearsed against. In the contrast, say in a line that
+      the two responses came from the same endpoint and carry comparable content, so the
+      only thing differing is what the sender knew when it started. A chunked response is
+      hard to obtain on demand from a public endpoint; supply it as a capture and say that
+      is what it is rather than implying the learner can produce one.
+    examples:
+      - id: m02-l01-e1
+        kind: worked
+        title: Marking the three ends in one response
+        demonstrates: >-
+          Which mark on screen carries each boundary, which the theory can assert and only
+          a printed response can locate — in particular that the end of the header block is
+          a blank line and not the first line that looks like content.
+        covers_outcomes: [m02-l01-o1]
+        steps:
+          - >-
+            Find the status line and mark the break that ends it
+          - >-
+            Read down the header fields to the first empty line
+          - >-
+            Mark that empty line as the end of the header block
+          - >-
+            Find the header field that says how the body ends
+          - >-
+            Read the body against what that field said, and mark its end
+      - id: m02-l01-e2
+        kind: contrasting
+        title: One body the sender measured, one it did not
+        demonstrates: >-
+          That the delimiter records the sender's position when it began writing, so a body
+          whose size was unknown in advance can still be given an unambiguous end.
+        covers_outcomes: [m02-l01-o1]
+        cases:
+          - >-
+            A response stating the body's length in its header block
+          - >-
+            A response ending its body with a zero-length chunk
+        varies: >-
+          What the sender knew about the body's length when it began writing. The endpoint,
+          the request and the kind of content returned are held the same.
+
+  - type: example
+    intent: >-
+      Read one complete successful transcript from the top as four stretches, naming what
+      each stage produced and what the next one could not have started without, and hand
+      the last two stretches to the learner.
+    covers_outcomes: [m02-l01-o4]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      This is the lesson's payoff and the rehearsal for `m02-l01-a5`, and it is deliberately
+      a completion rather than a worked example: the first two stages are the ones the
+      learner met earliest and has had the longest gap from, so working those and handing
+      over the last two puts the production where the recall is freshest and where the
+      hand-offs actually get interesting. Print the transcript whole — this is the only
+      place in the course a full trace appears, and every earlier lesson printed excerpts
+      precisely so this one could. Cite both earlier lessons where their stage is reached:
+      From a name to an address, `m01-l01`, at the resolution stretch, and The connection
+      before the request, `m01-l02`, at the connection stretch. Name the hand-offs rather
+      than summarising the stages, because the item rejects a stage-by-stage summary with
+      no hand-off in it. Reuse the earlier modules' words verbatim as you go and do not
+      paraphrase them: the `resolver` returned `record` entries and the client took one
+      `IP address` out of them; the `TCP connection` was opened to that address and a
+      `port`, and it is the same connection whose `socket` the learner found with `ss` a
+      module ago; the `handshake` over it ended with the peer presenting a `certificate`
+      signed by a `certificate authority` the client was already carrying, and produced the
+      protected channel the message needed. When you reveal the fourth stretch, plant the
+      fact the attribution section will ask for and do not develop it here: a status line
+      arriving at all means the three stages before it completed. Do not attribute any
+      failure in this section; nothing has gone wrong yet.
+    examples:
+      - id: m02-l01-e3
+        kind: completion
+        title: Tracing one successful run from the top
+        demonstrates: >-
+          That the boundary between two stages is visible on screen as a change in what the
+          lines are about, so the trace is read off the transcript rather than recalled
+          from the order the course taught them in.
+        covers_outcomes: [m02-l01-o4]
+        steps:
+          - >-
+            Mark where the name was resolved and read the address off
+          - >-
+            Name what resolution handed the connection
+          - >-
+            Mark the connection line and read its address and port
+          - >-
+            Name what the connection handed the handshake
+          - >-
+            Mark where the handshake's lines stop and the sent block begins
+        learner_completes: >-
+          The last two stretches and the two hand-offs into them: what the handshake
+          produced that the exchange could not have started without, and what the exchange
+          produced for the caller.
+    diagram:
+      kind: flowchart
+      shows: >-
+        That each stage hands the next one something it could not have begun without, so
+        the point a run stopped at also says which stages must have completed.
+
+  - type: guided_practice
+    intent: >-
+      Have the learner find the boundaries in a response themselves, sort its header block
+      and the request's into the two kinds of assertion, and say what three status lines
+      are claiming.
+    covers_outcomes: [m02-l01-o1, m02-l01-o2, m02-l01-o3]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      Three quick productions on supplied material, in this order, and the order matters
+      because each is the input to the next. First, on one transcript, the learner marks
+      the end of the header block and the end of the body and says what they read each mark
+      off — this is the only place the learner performs the marking rather than watching it
+      performed. Second, they sort every header in the `>` and `<` blocks into the client
+      asserting something about itself and the server describing the response, then write
+      what three of them assert. Third, three status lines with different codes, and for
+      each: what is the server claiming about the request it received, and what is it
+      asking of the client next. Withhold every answer until the learner has committed to
+      all three. Name the wrong answer to the third outright, because it is the one the
+      cohort will produce and the criterion exists to rule it out: giving the code's usual
+      name back — "it is a not-found" — is restating what the learner already knew before
+      the course started. Do not let this section stand in for the exercises the learner
+      does later with the lesson closed.
+
+  - type: independent_practice
+    intent: >-
+      Close the course's capability: two runs that went wrong, each attributed to the stage
+      that produced it from client-side evidence alone, with the stages that did complete
+      named from the same transcript.
+    covers_outcomes: [m02-l01-o4, m02-l01-o5]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      This is the terminal capability and `m02-l01-a6` is this task, so the learner has to
+      produce the attribution rather than read it produced. Two supplied transcripts, and
+      they are chosen to be different in kind rather than merely different in stage. The
+      first stops during the handshake with curl reporting a problem with the
+      `certificate` — use the word, it is the one thing on screen — and it is the harder of
+      the two, because the evidence for the two stages that succeeded is an absence of any
+      complaint about them rather than anything printed. The second returns a status code,
+      and it is where the whole course lands: ask what the arrival of that code establishes
+      about the three stages before it, and whether the code on its own names the stage
+      that produced the outcome. It does not, and a learner who says the server is down has
+      given the answer the item rejects. Ask for three things about each run in this order —
+      the stage that produced the outcome, the specific line it was read off, and what the
+      transcript rules out — because the third is the one that turns recognition into
+      attribution and it is what the checkpoint and the summative both demand. Say once,
+      plainly, that this is the first time in the course the four signatures have been held
+      against each other, and that each was taught alone precisely so this comparison could
+      be the thing that joins them. Withhold both answers until the learner has committed
+      to both. Do not add a third transcript; the four-way discrimination is the summative's
+      and this sitting cannot carry it.
+
+  - type: summary
+    intent: >-
+      Restate the two things the learner now holds: that a message says where each of its
+      parts ends, and that the hand-offs between the stages are what make a failure
+      attributable.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      Two or three sentences, in the vocabulary this lesson introduced. No new claims and no
+      new terms. This closes the course as well as the lesson, and the module checkpoint and
+      the capstone both follow it, so state the second idea outright rather than leaving it
+      implied by the transcripts: a run stops somewhere, and where it stopped names both
+      what failed and what did not. Do not summarise the four stages one by one — the trace
+      section did that and repeating it here spends the last minute of the course on recall
+      the learner has just performed. There is no next lesson; do not write a forward
+      pointer to one.

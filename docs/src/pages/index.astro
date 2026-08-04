@@ -1,0 +1,486 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="en">
+        <head>
+                <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+                <style>
+			/* The landing page runs full-bleed bands, so it opts out of the
+			   68ch reading measure that every other page uses. */
+			main.landing {
+				max-width: none;
+				padding: 0;
+			}
+
+			.band {
+				padding: 4rem 1.25rem;
+			}
+			.band--sunken {
+				background: var(--bg-sunken);
+				border-top: 1px solid var(--border);
+				border-bottom: 1px solid var(--border);
+			}
+			.band__inner {
+				max-width: 1040px;
+				margin: 0 auto;
+			}
+			.band__heading {
+				text-align: center;
+				font-size: 1.9rem;
+				margin: 0 0 0.5rem;
+			}
+			.band__lede {
+				text-align: center;
+				color: var(--text-muted);
+				max-width: 60ch;
+				margin: 0 auto 2.5rem;
+			}
+
+			/* ------------------------------------------------------- hero --- */
+			/* Always dark, so it reads as a continuation of the header. The
+			   literals below are the dark-scheme values of our own tokens —
+			   they cannot be var() references because the surface stays dark
+			   even when the rest of the page is in light mode. */
+			.hero {
+				background: linear-gradient(135deg, #0d1117 0%, #16305c 60%, #1f5fbf 100%);
+				padding: 4.5rem 1.25rem 4rem;
+				text-align: center;
+			}
+			.hero__title {
+				color: #ffffff;
+				font-size: 3rem;
+				font-weight: 800;
+				letter-spacing: -0.025em;
+				margin: 0 0 0.75rem;
+			}
+			.hero__lede {
+				color: #c9d9f2;
+				font-size: 1.2rem;
+				max-width: 60ch;
+				margin: 0 auto 2.25rem;
+			}
+
+			/* --------------------------------------------------- terminal --- */
+			/* The card is centred in the hero, but its contents are terminal
+			   output and must stay left-aligned. */
+			.terminal {
+				border: 1px solid rgb(255 255 255 / 14%);
+				border-radius: var(--radius);
+				background: rgb(0 0 0 / 32%);
+				overflow: hidden;
+				max-width: 46rem;
+				margin: 0 auto;
+				text-align: left;
+			}
+			.terminal__bar {
+				display: flex;
+				align-items: center;
+				gap: 0.4rem;
+				padding: 0.55rem 0.85rem;
+				background: rgb(255 255 255 / 6%);
+				border-bottom: 1px solid rgb(255 255 255 / 10%);
+			}
+			.terminal__dot {
+				width: 0.6rem;
+				height: 0.6rem;
+				border-radius: 50%;
+				background: rgb(255 255 255 / 22%);
+			}
+			.terminal__name {
+				margin-left: 0.4rem;
+				font-size: 0.78rem;
+				color: #9fb2cc;
+				font-family: var(--font-mono);
+			}
+			.terminal__body {
+				margin: 0;
+				padding: 1rem 1.15rem;
+				background: none;
+				border: 0;
+				overflow-x: auto;
+				font-family: var(--font-mono);
+				font-size: 0.85rem;
+				line-height: 1.75;
+				color: #dbe4f0;
+			}
+			.t-cmd {
+				color: #7fb0ff;
+				font-weight: 600;
+			}
+			.t-dim {
+				color: #8fa2b8;
+			}
+			.t-ok {
+				color: #6ede9f;
+			}
+			/* The rotating parts of the sample prompt. Cross-fade rather than
+			   cut, so the eye is not pulled to the swap. */
+			.t-swap {
+				transition: opacity 0.3s ease;
+			}
+			.t-swap.is-out {
+				opacity: 0;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.t-swap {
+					transition: none;
+				}
+			}
+
+			/* ---------------------------------------------------- features --- */
+			.features {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1.5rem;
+			}
+			.feature {
+				padding: 1.5rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				background: var(--bg-raised);
+				box-shadow: var(--shadow);
+			}
+			.feature h3 {
+				margin-top: 0;
+				color: var(--accent);
+				font-size: 1.15rem;
+			}
+			.feature p {
+				margin-bottom: 0;
+				color: var(--text-muted);
+			}
+
+			/* --------------------------------------------------------- cta --- */
+			.cta {
+				text-align: center;
+			}
+			.cta .band__lede {
+				margin-bottom: 2rem;
+			}
+			.cta__button {
+				display: inline-block;
+				padding: 0.75rem 1.5rem;
+				background: var(--accent);
+				color: var(--accent-contrast);
+				text-decoration: none;
+				border: 1px solid var(--accent);
+				border-radius: var(--radius-sm);
+				font-weight: 600;
+			}
+			.cta__button:hover {
+				text-decoration: none;
+				filter: brightness(1.08);
+			}
+			.cta__secondary {
+				display: inline-block;
+				margin-left: 0.75rem;
+				padding: 0.75rem 1.5rem;
+				border: 1px solid var(--border-strong);
+				border-radius: var(--radius-sm);
+				background: var(--bg-raised);
+				color: var(--text);
+				text-decoration: none;
+				font-weight: 600;
+			}
+			.cta__secondary:hover {
+				text-decoration: none;
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+
+			@media (max-width: 720px) {
+				.features {
+					grid-template-columns: 1fr;
+				}
+				.hero__title {
+					font-size: 2.25rem;
+				}
+			}
+                </style>
+        </head>
+        <body>
+                <Header />
+                <main class="landing">
+			<section class="hero">
+				<div class="band__inner">
+					<h1 class="hero__title">Stay Learning</h1>
+					<p class="hero__lede">
+						One prompt in. A whole course out — curriculum, lessons,
+						exercises, quizzes and a capstone, in one house voice.
+						Every file checked by a validator that blocks whatever it
+						cannot verify.
+					</p>
+					<div class="terminal">
+						<div class="terminal__bar" aria-hidden="true">
+							<span class="terminal__dot"></span>
+							<span class="terminal__dot"></span>
+							<span class="terminal__dot"></span>
+							<span class="terminal__name">Copilot Chat</span>
+						</div>
+						<pre class="terminal__body"><code><span class="t-cmd">/new-course</span>
+<span class="t-dim">topic</span>     <span class="t-swap" data-tt="topic">Linux &amp; Kubernetes networking with eBPF</span>
+<span class="t-dim">audience</span>  <span class="t-swap" data-tt="audience">platform engineers, comfortable with Linux</span>
+
+<span class="t-ok">✓</span> audience · curriculum · outcomes · assessment
+<span class="t-ok">✓</span> <span class="t-swap" data-tt="n">5</span> lesson plans
+<span class="t-ok">✓</span> <span class="t-swap" data-tt="n">5</span> lessons · <span class="t-swap" data-tt="n">5</span> exercise sets · <span class="t-swap" data-tt="n">5</span> quizzes · capstone
+
+<span class="t-dim">validator: 0 failures</span></code></pre>
+					</div>
+				</div>
+			</section>
+
+			<section class="band">
+				<div class="band__inner">
+					<h2 class="band__heading">Not a one-shot prompt</h2>
+					<p class="band__lede">
+						Four properties separate a generated course from a plausible-looking
+						pile of Markdown.
+					</p>
+					<div class="features">
+						<div class="feature">
+							<h3>Research-backed design</h3>
+							<p>
+								Backward design, Bloom's Taxonomy, cognitive load theory, and
+								retrieval practice — encoded as machine-enforced constraints,
+								not optional suggestions.
+							</p>
+						</div>
+						<div class="feature">
+							<h3>Mechanical verification</h3>
+							<p>
+								A deterministic Python validator runs after every file write.
+								It checks structural integrity, Bloom verb correctness,
+								outcome coverage, and terminology consistency.
+							</p>
+						</div>
+						<div class="feature">
+							<h3>Parallel generation</h3>
+							<p>
+								Sequential planning stages ensure quality. Once all plans are
+								current, lesson content, exercises, quizzes, and the capstone
+								run concurrently without conflicts.
+							</p>
+						</div>
+						<div class="feature">
+							<h3>Web viewer included</h3>
+							<p>
+								A built-in Astro frontend reads the generated course files
+								and renders them as a browsable learning experience with
+								progress tracking, exercises, and quizzes.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="band band--sunken cta">
+				<div class="band__inner">
+					<h2 class="band__heading">How it actually works</h2>
+					<p class="band__lede">
+						The architecture, the parallelism, the validator, and the
+						instructional design behind the generated material.
+					</p>
+					<a class="cta__button" href="/blog">Read the technical deep-dives →</a>
+					<a class="cta__secondary" href="/about">About the project</a>
+				</div>
+			</section>
+                </main>
+                <Footer />
+
+		<script>
+			/* Cycle the sample prompt through a few representative course briefs.
+			   Purely decorative: the markup ships with the first example already
+			   rendered, so this degrades to a static terminal without JS. */
+			const topicEl = document.querySelector<HTMLElement>('[data-tt="topic"]');
+			const audienceEl = document.querySelector<HTMLElement>('[data-tt="audience"]');
+			const countEls = Array.from(
+				document.querySelectorAll<HTMLElement>('[data-tt="n"]'),
+			);
+
+			if (topicEl && audienceEl) {
+				const briefs = [
+					{
+						topic: 'Linux & Kubernetes networking with eBPF',
+						audience: 'platform engineers, comfortable with Linux',
+						lessons: 5,
+					},
+					{
+						topic: 'Introduction to containers',
+						audience: 'backend developers who have never used Docker',
+						lessons: 6,
+					},
+					{
+						topic: 'How an HTTP request actually travels',
+						audience: 'junior developers with some JavaScript',
+						lessons: 4,
+					},
+					{
+						topic: 'Commit messages that survive code review',
+						audience: 'engineers on a busy trunk-based team',
+						lessons: 3,
+					},
+					{
+						topic: 'Postgres query plans and index design',
+						audience: 'backend engineers who write SQL every day',
+						lessons: 6,
+					},
+					{
+						topic: 'Terraform without the blast radius',
+						audience: 'ops engineers who inherited an existing estate',
+						lessons: 7,
+					},
+					{
+						topic: 'Threat modelling for web applications',
+						audience: 'product teams with no security specialist',
+						lessons: 5,
+					},
+					{
+						topic: 'Writing tests you will not delete later',
+						audience: 'developers on a codebase with brittle test suites',
+						lessons: 6,
+					},
+					{
+						topic: 'React rendering and when it goes wrong',
+						audience: 'frontend developers shipping their second app',
+						lessons: 5,
+					},
+					{
+						topic: 'Understanding Git branching and rebase',
+						audience: 'developers who only ever use merge commits',
+						lessons: 4,
+					},
+					{
+						topic: 'Designing REST APIs other teams can use',
+						audience: 'backend engineers owning a public interface',
+						lessons: 6,
+					},
+					{
+						topic: 'CI pipelines that fail for the right reasons',
+						audience: 'teams whose builds are red more often than green',
+						lessons: 5,
+					},
+					{
+						topic: 'Observability: logs, metrics and traces',
+						audience: 'on-call engineers debugging in production',
+						lessons: 7,
+					},
+					{
+						topic: 'Async and concurrency in Python',
+						audience: 'Python developers moving off synchronous code',
+						lessons: 6,
+					},
+					{
+						topic: 'Rust ownership and borrowing',
+						audience: 'C++ developers evaluating a migration',
+						lessons: 8,
+					},
+					{
+						topic: 'Data modelling for analytics warehouses',
+						audience: 'analysts who have outgrown spreadsheets',
+						lessons: 6,
+					},
+					{
+						topic: 'Prompt engineering for production systems',
+						audience: 'engineers shipping LLM features, not demos',
+						lessons: 5,
+					},
+					{
+						topic: 'Accessibility beyond the audit checklist',
+						audience: 'frontend teams with a compliance deadline',
+						lessons: 5,
+					},
+					{
+						topic: 'Message queues and delivery guarantees',
+						audience: 'developers building their first async service',
+						lessons: 6,
+					},
+					{
+						topic: 'Reading a flame graph and acting on it',
+						audience: 'engineers chasing a latency regression',
+						lessons: 4,
+					},
+					{
+						topic: 'TypeScript types that catch real bugs',
+						audience: 'JavaScript developers migrating a codebase',
+						lessons: 6,
+					},
+					{
+						topic: 'Caching: what to cache and when to stop',
+						audience: 'backend engineers under load they did not plan for',
+						lessons: 5,
+					},
+					{
+						topic: 'Incident response and blameless postmortems',
+						audience: 'teams formalising their on-call practice',
+						lessons: 4,
+					},
+					{
+						topic: 'Embedded C for microcontroller projects',
+						audience: 'hobbyists with hardware and no firmware experience',
+						lessons: 8,
+					},
+					{
+						topic: 'Machine learning evaluation done honestly',
+						audience: 'data scientists whose models look too good',
+						lessons: 6,
+					},
+				];
+
+				const swapping = [topicEl, audienceEl, ...countEls];
+				let index = 0;
+
+				const render = (brief: (typeof briefs)[number]) => {
+					topicEl.textContent = brief.topic;
+					audienceEl.textContent = brief.audience;
+					for (const el of countEls) el.textContent = String(brief.lessons);
+				};
+
+				/* Pick the opening brief at random too. The markup ships briefs[0]
+				   because a static build has to serve something, so swap it out
+				   immediately rather than waiting for the first interval. */
+				index = Math.floor(Math.random() * briefs.length);
+				render(briefs[index]);
+
+				const advance = () => {
+					/* Jump a random distance rather than stepping by one, so the order
+					   differs every time. The step is at least 1, which guarantees the
+					   same brief never lands twice in a row and appears frozen. */
+					const step = 1 + Math.floor(Math.random() * (briefs.length - 1));
+					index = (index + step) % briefs.length;
+					for (const el of swapping) el.classList.add('is-out');
+					window.setTimeout(() => {
+						render(briefs[index]);
+						for (const el of swapping) el.classList.remove('is-out');
+					}, 300);
+				};
+
+				/* Honour the OS motion preference, and stop the timer while the tab
+				   is in the background so it is not doing work nobody can see. */
+				const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+				let timer = 0;
+
+				const stop = () => {
+					window.clearInterval(timer);
+					timer = 0;
+				};
+
+				const start = () => {
+					stop();
+					if (!still.matches) timer = window.setInterval(advance, 4500);
+				};
+
+				start();
+				still.addEventListener('change', start);
+				document.addEventListener('visibilitychange', () =>
+					document.hidden ? stop() : start(),
+				);
+			}
+		</script>
+        </body>
+</html>

@@ -1,0 +1,403 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, getEntry } from 'astro:content';
+
+import BaseLayout from '../../../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../../../components/Breadcrumb.astro';
+import ExerciseList from '../../../../../components/ExerciseList.astro';
+import LessonCompleteToggle from '../../../../../components/LessonCompleteToggle.astro';
+import LessonTick from '../../../../../components/LessonTick.astro';
+import OutcomeList from '../../../../../components/OutcomeList.astro';
+import Quiz from '../../../../../components/Quiz.astro';
+import {
+  findModule,
+  getAllCourses,
+  siblingLessons,
+  type CourseEntry,
+  type LessonEntry,
+} from '../../../../../lib/courses';
+import { buildLessonSteps, stepHref } from '../../../../../lib/lesson-parts';
+import { formatMinutes } from '../../../../../lib/format';
+import { renderMarkdown } from '../../../../../lib/markdown';
+
+/**
+ * One step of a lesson.
+ *
+ * The pipeline writes a lesson as a single Markdown file and that is left
+ * alone; the file is cut at its `##` headings at build time, and each piece
+ * gets a page, with practice and the knowledge check as the last two. The first
+ * step keeps the plain lesson URL, so every link elsewhere in the site still
+ * lands on the lesson.
+ */
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection('lessons');
+  const bodies = new Map(entries.map((entry) => [entry.id, entry.body ?? '']));
+
+  return getAllCourses().flatMap((course) =>
+    course.modules.flatMap((module) =>
+      module.lessons.flatMap((lesson) =>
+        buildLessonSteps({
+          body: (lesson.contentEntryId && bodies.get(lesson.contentEntryId)) || null,
+          title: lesson.title,
+          hasExercises: lesson.exercises.length > 0,
+          hasQuiz: (lesson.quiz?.items.length ?? 0) > 0,
+        }).map((step, index) => ({
+          params: {
+            course: course.slug,
+            module: module.slug,
+            lesson: lesson.slug,
+            step: step.slug ?? undefined,
+          },
+          props: { course, lesson, stepIndex: index },
+        })),
+      ),
+    ),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  course: CourseEntry;
+  lesson: LessonEntry;
+  stepIndex: number;
+}
+
+const { course, lesson, stepIndex } = Astro.props;
+const module = findModule(course, lesson.moduleId);
+const { previous: previousLesson, next: nextLesson } = siblingLessons(course, lesson.id);
+
+const entry = lesson.contentEntryId ? await getEntry('lessons', lesson.contentEntryId) : undefined;
+const steps = buildLessonSteps({
+  body: entry?.body ?? null,
+  title: lesson.title,
+  hasExercises: lesson.exercises.length > 0,
+  hasQuiz: (lesson.quiz?.items.length ?? 0) > 0,
+});
+
+const step = steps[stepIndex]!;
+const isFirst = stepIndex === 0;
+const isLast = stepIndex === steps.length - 1;
+const previousStep = steps[stepIndex - 1] ?? null;
+const nextStep = steps[stepIndex + 1] ?? null;
+
+const bodyHtml = step.kind === 'content' ? await renderMarkdown(step.markdown) : '';
+const preambleHtml = step.preamble ? await renderMarkdown(step.preamble) : '';
+const hasContent = Boolean(entry);
+
+const duration = formatMinutes(lesson.estimatedMinutes);
+const quizItems = lesson.quiz?.items ?? [];
+
+const previousHref = previousStep
+  ? stepHref(lesson.href, previousStep)
+  : (previousLesson?.href ?? null);
+const previousLabel = previousStep ? previousStep.label : (previousLesson?.title ?? '');
+const nextHref = nextStep ? stepHref(lesson.href, nextStep) : (nextLesson?.href ?? null);
+const nextLabel = nextStep ? nextStep.label : (nextLesson?.title ?? '');
+---
+
+<BaseLayout title={isFirst ? lesson.title : `${step.label} — ${lesson.title}`} wide>
+  <Breadcrumb
+    items={[
+      { label: 'Courses', href: '/' },
+      { label: course.title, href: course.href },
+      { label: lesson.title, href: isFirst ? undefined : lesson.href },
+      ...(isFirst ? [] : [{ label: step.label }]),
+    ]}
+  />
+
+  <div class="lesson">
+    <div class="lesson__main">
+      <p class="lesson__meta">
+        <span class="badge badge--accent">{lesson.moduleTitle}</span>
+        {duration && <span class="badge">{duration}</span>}
+        <span class="badge">Step {stepIndex + 1} of {steps.length}</span>
+      </p>
+
+      {!isFirst && <p class="lesson__eyebrow"><a href={lesson.href}>{lesson.title}</a></p>}
+
+      {
+        !hasContent && (
+          <div class="panel panel--sunken">
+            <h1>{lesson.title}</h1>
+            <p class="empty-note">
+              This lesson has not been written yet. Run the lesson writer for
+              <code>{lesson.id}</code> and it will appear here.
+            </p>
+          </div>
+        )
+      }
+
+      {
+        hasContent && step.kind === 'content' && (
+          <article class="prose">
+            {isFirst ? <h1>{lesson.title}</h1> : null}
+            {preambleHtml && <Fragment set:html={preambleHtml} />}
+            <h2>{step.label}</h2>
+            <Fragment set:html={bodyHtml} />
+          </article>
+        )
+      }
+
+      {step.kind === 'exercises' && <ExerciseList exercises={lesson.exercises} />}
+
+      {
+        step.kind === 'quiz' && (
+          <Quiz courseSlug={course.slug} lessonId={lesson.id} items={quizItems} />
+        )
+      }
+
+      {
+        isLast && lesson.outcomes.length > 0 && (
+          <details class="reveal">
+            <summary>How these outcomes are assessed</summary>
+            <div class="reveal__body">
+              <OutcomeList outcomes={lesson.outcomes} />
+            </div>
+          </details>
+        )
+      }
+
+      <footer class="lesson__footer">
+        <ol class="lesson__progress" aria-label="Lesson progress">
+          {
+            steps.map((other, index) => (
+              <li
+                class:list={[
+                  'lesson__progress-dot',
+                  index === stepIndex && 'is-current',
+                  index < stepIndex && 'is-done',
+                ]}
+              >
+                <a
+                  href={stepHref(lesson.href, other)}
+                  aria-current={index === stepIndex ? 'page' : undefined}
+                >
+                  <span class="visually-hidden">{other.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+
+        {isLast && <LessonCompleteToggle courseSlug={course.slug} lessonId={lesson.id} />}
+
+        <nav class="lesson__nav" aria-label="Lesson navigation">
+          {
+            previousHref ? (
+              <a class="lesson__nav-link" href={previousHref} rel="prev">
+                <span class="lesson__nav-label">
+                  {previousStep ? 'Previous' : 'Previous lesson'}
+                </span>
+                <span>{previousLabel}</span>
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            nextHref && (
+              <a class="lesson__nav-link lesson__nav-link--next" href={nextHref} rel="next">
+                <span class="lesson__nav-label">{nextStep ? 'Next' : 'Next lesson'}</span>
+                <span>{nextLabel}</span>
+              </a>
+            )
+          }
+        </nav>
+      </footer>
+    </div>
+
+    <aside class="lesson__aside" aria-label="Module contents">
+      <p class="lesson__aside-title">{module?.title ?? 'Module'}</p>
+      <ol class="lesson__aside-list">
+        {
+          (module?.lessons ?? []).map((sibling) => (
+            <li class:list={['lesson__aside-item', sibling.id === lesson.id && 'is-current']}>
+              <div class="lesson__aside-lesson">
+                <LessonTick courseSlug={course.slug} lessonId={sibling.id} />
+                {sibling.id === lesson.id ? (
+                  <a href={lesson.href} aria-current="true">
+                    {sibling.title}
+                  </a>
+                ) : (
+                  <a href={sibling.href}>{sibling.title}</a>
+                )}
+              </div>
+              {sibling.id === lesson.id && (
+                <ol class="lesson__step-list">
+                  {steps.map((other, index) => (
+                    <li class:list={['lesson__step', index === stepIndex && 'is-current']}>
+                      {index === stepIndex ? (
+                        <span aria-current="page">{other.label}</span>
+                      ) : (
+                        <a href={stepHref(lesson.href, other)}>{other.label}</a>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+      <p class="lesson__aside-back">
+        <a href={course.href}>All modules</a>
+      </p>
+    </aside>
+  </div>
+</BaseLayout>
+
+<style>
+  .lesson {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  @media (min-width: 60rem) {
+    .lesson {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+    }
+
+    .lesson__aside {
+      position: sticky;
+      top: 4.5rem;
+      align-self: start;
+      order: 2;
+      max-height: calc(100vh - 6rem);
+      overflow-y: auto;
+    }
+  }
+
+  .lesson__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1.25rem;
+  }
+
+  .lesson__eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .lesson__footer {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  .lesson__progress {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .lesson__progress-dot a {
+    display: block;
+    width: 1.6rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  .lesson__progress-dot.is-done a {
+    background: var(--text-muted);
+  }
+
+  .lesson__progress-dot.is-current a {
+    background: var(--accent);
+  }
+
+  .lesson__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .lesson__nav-link {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .lesson__nav-link:hover {
+    border-color: var(--accent);
+  }
+
+  .lesson__nav-link--next {
+    text-align: right;
+  }
+
+  .lesson__nav-label {
+    font-size: 0.75rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .lesson__aside-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .lesson__aside-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.92rem;
+  }
+
+  .lesson__aside-item {
+    padding-left: 0.7rem;
+    border-left: 2px solid var(--border);
+  }
+
+  .lesson__aside-lesson {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .lesson__aside-item.is-current {
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .lesson__step-list {
+    list-style: none;
+    margin: 0.35rem 0 0.5rem;
+    padding: 0 0 0 1.4rem;
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .lesson__step.is-current {
+    font-weight: 650;
+    color: var(--accent);
+  }
+
+  .lesson__aside-back {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+  }
+</style>

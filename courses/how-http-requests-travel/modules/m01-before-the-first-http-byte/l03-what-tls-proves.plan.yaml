@@ -1,0 +1,297 @@
+schema_version: 1
+
+lesson:
+  id: m01-l03
+  title: What TLS proves and what it leaves visible
+  outcomes:
+    - m01-l03-o1
+    - m01-l03-o2
+    - m01-l03-o3
+    - m01-l03-o4
+  estimated_minutes: 30
+  terminology_introduced:
+    - handshake
+    - certificate
+    - certificate authority
+    - SNI
+  references_previous:
+    - m01-l01
+    - m01-l02
+  continuity:
+    example_domain: >-
+      The same public HTTPS endpoint `m01-l01` and `m01-l02` used, reached with `curl -v`
+      from an ordinary Linux shell with no root. This lesson adds one instrument against
+      that same hostname and no second host: `openssl s_client` run against it on the port
+      the scheme implied. Two artefacts are supplied ready-made rather than produced live —
+      one HTTPS request with a path, a query string, headers and a body for the sorting
+      section, and one transcript that stopped during the handshake.
+    assumed_familiar:
+      - >-
+        The line prefixes in verbose `curl` output — `*` is curl narrating its own state,
+        `>` is what curl sent, `<` is what came back — taught in `m01-l01`
+      - >-
+        That a transcript is one client's account of the exchange rather than the traffic
+        that crossed the wire, and that things happen which print no line at all
+      - >-
+        The terms `hostname`, `IP address`, `resolver`, `record` and `TTL` from `m01-l01`,
+        and `port`, `TCP connection` and `socket` from `m01-l02`. Reuse them freely; none
+        may be redefined here
+      - >-
+        That a hostname resolves to a set of records varying by resolver and by location,
+        and that the client picks one address out of that answer
+      - >-
+        That a connection is opened to an address and a port, is complete before the first
+        HTTP byte exists, and can carry several requests in sequence
+      - >-
+        That the exchange establishing a connection was named the TCP handshake in passing
+        in `m01-l02` and deliberately left undefined there, because the term is this
+        lesson's to introduce
+      - >-
+        What a resolution failure and a connection failure look like from the client side —
+        two signatures, held without any ability to discriminate between stages, which is
+        `m02-l01`'s work and not this lesson's
+      - >-
+        Nothing about the structure of an HTTP message — start line, status line, header
+        fields, `Content-Length`, chunked encoding — all of which is `m02-l01`
+      - >-
+        From outside the course: issuing a request with `curl`, reading a status code,
+        working in a Linux shell, and that a request has a method, a URL, headers and
+        sometimes a body
+
+sections:
+  - type: introduction
+    intent: >-
+      Re-establish where the previous sitting stopped — the connection is open and proves
+      nothing about the peer — and state that this sitting is about the exchange that runs
+      over it before any HTTP byte, and stops before the message itself.
+    covers_outcomes: []
+    estimated_minutes: 2
+    notes_for_writer: >-
+      Third of four sessions sat with gaps between them, so open by re-establishing rather
+      than recapping. The opening line is the one the previous lesson closed on: the
+      connection is open, bytes can cross in both directions, and nothing so far establishes
+      who is at the other end. Cite that lesson by both its title, The connection before the
+      request, and its id, `m01-l02`; the citation is required and this is where it is owed.
+      Say in one sentence that this sitting answers two questions about that open connection
+      — what the exchange over it proves, and what it leaves legible to anyone watching —
+      and that the message itself is the next module. Do not name `certificate` or `SNI`
+      here; the theory sections introduce them.
+
+  - type: motivation
+    intent: >-
+      Put two beliefs about one successful HTTPS request side by side before any of it is
+      explained: that it vouches for the server, and that it conceals where the request
+      went. Leave both standing.
+    covers_outcomes: [m01-l03-o2, m01-l03-o3]
+    estimated_minutes: 2
+    notes_for_writer: >-
+      These are misconceptions #3 and #4, and diagnostic items `dg3` and `dg4` are these two
+      questions, so the cohort's answers may already be known. Pair them deliberately and
+      say why they are paired: one overstates what the exchange proves and the other
+      overstates what it conceals, and both fail against the same single run. Present each
+      as a reasonable belief — nothing warned, so the server must be sound; everything was
+      encrypted, so nothing about it can be read — and leave the learner's answers standing
+      at the end of the section. Do not settle either here, and do not show any tool output;
+      output shown before the first belief falls reads as corroboration for it.
+
+  - type: theory
+    intent: >-
+      Establish that the exchange over the connection ends in one narrow claim — this peer
+      holds the private key for a name some authority the client already trusted vouched
+      for — and that who operates the server and whether its answers are sound are outside
+      that claim entirely.
+    covers_outcomes: [m01-l03-o2]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      Three terms land here and no more: `handshake`, `certificate` and `certificate
+      authority`. `SNI` waits for the next section, where visibility is the subject.
+      `handshake` is this lesson's term by agreement — `m01-l02` named the TCP handshake in
+      passing and refused to define it, so define it here, once, as a short exchange that
+      settles something before the traffic it protects begins, and then use it of TLS for
+      the rest of the course. Build the claim in the order it is actually established:
+      the server presents a certificate naming a hostname, the certificate carries a
+      signature from a certificate authority, and the client checks that signature against
+      a set of authorities it was already carrying before it made the request. Be explicit
+      that the client does not consult the authority during the exchange — a beginner's
+      natural reading is that something phones the issuer for approval, and it is wrong in
+      a way that makes the trust decision look external when it was made in advance. Then
+      draw the line the formative item marks: on the supported side, control of a key for a
+      vouched-for name; on the unsupported side, who runs that machine, what they do with
+      what is sent, and whether the response is correct. State that the two sides are
+      different in kind, not merely in strength. Do not describe key exchange, cipher
+      suites or protocol versions, and do not mention chains beyond the single signature —
+      none of it is assessed and this is the densest subject in the course for a beginner.
+    diagram:
+      kind: sequence
+      shows: >-
+        That the client checks the certificate against authorities it was already carrying,
+        so nothing in the exchange is the server vouching for itself.
+
+  - type: theory
+    intent: >-
+      Establish that encryption starts partway through, so the message the learner wrote
+      travels inside it while the information needed to deliver it — the address, and the
+      name asked for — travelled before it and stays legible.
+    covers_outcomes: [m01-l03-o3]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      One term lands here: `SNI`, the hostname the client states at the start of the
+      handshake so a server hosting many names knows which certificate to present. This is
+      the section that owes `m01-l01` its citation: the destination address is one of the
+      addresses that lesson's resolution produced, and the name in SNI is the same hostname
+      that was looked up — cite it by both its title, From a name to an address, and its id,
+      `m01-l01`. Give the partition compactly and let the diagram and the sorting section
+      carry the rest: the request line with its path and query string, the headers and the
+      body are inside; the destination address and port, the name in SNI, and the size and
+      timing of the exchange are outside. The reason is chronological, not a matter of
+      strength — the parts that stay legible are the ones that had to travel before there
+      was anything to encrypt with. Name size and timing explicitly; the formative item
+      gives credit for it and a learner who has only ever heard "encrypted" never thinks of
+      it. Do not open TLS 1.3, encrypted client hello, or what other protocol versions
+      change; the course is scoped to what this learner can observe from the client side.
+    diagram:
+      kind: flowchart
+      shows: >-
+        That one request carries its destination on the outside and its contents on the
+        inside, so what hides the message cannot hide where it went.
+
+  - type: example
+    intent: >-
+      Retrieve a certificate from the endpoint and find the two names in it, then take the
+      one line of that output that reads like a verdict on the server and show that it is
+      not one.
+    covers_outcomes: [m01-l03-o1, m01-l03-o2]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      `openssl s_client` is the only new tool in this lesson and the densest in the course:
+      its output is long, unpaginated, and runs the certificate block, the negotiated
+      parameters and the session state together with no visual break. Print an excerpt, not
+      the whole thing, and say plainly that you have cut it and roughly where from, so the
+      learner scrolling their own output is not looking for something that was never there.
+      Both examples come from one run against the endpoint named in
+      `continuity.example_domain`; do not introduce a second host, and do not use a
+      certificate for a name the learner is meant to distrust — a lookalike-name example
+      needs a second endpoint and belongs to no lesson in this course. Give the invocation
+      in a form that terminates rather than sitting waiting on standard input, and say why
+      the raw form appears to hang, because a learner whose shell is stuck reads the tool as
+      broken and stops. The non-example is placed second on purpose: the learner has just
+      been shown how to read the output and is at their most likely to read the success line
+      in it as agreement with the belief the motivation left standing.
+    examples:
+      - id: m01-l03-e1
+        kind: worked
+        title: Retrieving a certificate and finding the two names in it
+        demonstrates: >-
+          Which strings in a dense unbroken block are the two names, and that they name
+          different parties rather than one — a distinction the theory can assert and only
+          the output can locate.
+        covers_outcomes: [m01-l03-o1]
+        steps:
+          - >-
+            Run `openssl s_client` against the endpoint, in the form that terminates
+          - >-
+            Find the certificate block near the top of the output
+          - >-
+            Read the subject line and take the name vouched for
+          - >-
+            Read the issuer line and take the authority that signed it
+          - >-
+            Confirm the two lines carry different names before going further
+      - id: m01-l03-e2
+        kind: non_example
+        title: The line in the output that reads like a verdict on the server
+        demonstrates: >-
+          That the one line resembling an endorsement is a result for a name check, so the
+          corroboration a learner goes looking for is absent from the output entirely.
+        covers_outcomes: [m01-l03-o2]
+        why_not: >-
+          It reports the outcome of one check the client ran locally against authorities it
+          already held, about one name. It says nothing about who operates the machine or
+          about anything that machine returns.
+
+  - type: guided_practice
+    intent: >-
+      Have the learner retrieve a certificate themselves, name the two parties in it, and
+      then state what their own output does and does not establish about the endpoint.
+    covers_outcomes: [m01-l03-o1, m01-l03-o2]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      Give the command form once and then get out of the way; this learner is competent in a
+      shell and the difficulty here is reading a wall of output, not typing. Ask for the two
+      lines quoted rather than described, because the formative task rejects one name
+      reported for both. Supply a captured output for a learner whose network blocks the
+      endpoint and say explicitly that finishing from the capture is legitimate. The second
+      half is the part that matters and is the only place in the lesson where the learner
+      performs the split themselves rather than reading it performed: ask them to write two
+      short lists from their own output — what it supports, what it leaves open — before
+      any answer is given. Withhold the answer until they have committed. The wrong answer
+      to surface and dismiss by name is the colleague's: that a clean run is grounds for
+      sending customer records. Do not let this stand in for the exercise the learner does
+      later with the lesson closed.
+
+  - type: independent_practice
+    intent: >-
+      Have the learner sort the parts of one supplied HTTPS request into what an observer on
+      the path can read and what they cannot, and place the destination address and the name
+      in SNI themselves.
+    covers_outcomes: [m01-l03-o3]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      This is a sort, not a comparison, and the outcome was levelled at `understand` for
+      that reason — the learner applies the rule the theory section just gave to a list of
+      parts, and is not being asked to decompose anything. Keep it that way: one request,
+      one pass, every part placed on one side or the other, nothing weighed against anything
+      else. Supply a request carrying a hostname, a path, a query string, several headers
+      and a body, so every category the formative item names is present to be placed. Ask
+      for the destination address and the name in SNI last and separately, because those two
+      are the placements the belief resists and the ones `dg4` says the cohort will get
+      wrong. Give the answer only after the learner has committed to a full sort. Credit
+      naming the size and timing of the exchange as visible; a learner who volunteers it has
+      understood the rule rather than memorised the list.
+
+  - type: independent_practice
+    intent: >-
+      Close on what this stage looks like when it breaks: curl reports a handshake failure,
+      and the failure is itself evidence that everything before it succeeded.
+    covers_outcomes: [m01-l03-o4]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      Supply one transcript that stops during the handshake and ask two things: what curl
+      reports about the failure, in the learner's own words, and what this transcript
+      already establishes about what happened before that point. The second is the one that
+      matters — a handshake could not have started unless a connection to an address and a
+      port was open, so resolution and connection both completed — and it is what makes this
+      signature recognisable rather than memorised. Hold the line on scope absolutely: this
+      section says what a TLS failure looks like and never how to tell it apart from a
+      failure at another stage. The learner holds three signatures after this lesson and is
+      still not being asked to discriminate on them; attribution across four stages is
+      `m02-l01` and the module's checkpoint deliberately stops short of it. The wrong answer
+      to surface and dismiss is that the host is unreachable, which is precisely the reading
+      the previous lesson's signature invites and this one rules out.
+
+  - type: summary
+    intent: >-
+      Restate the two things the learner now holds: the one claim a completed handshake
+      supports, and the parts of a request that stayed legible on the path.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      Two sentences, one per idea, in the vocabulary this lesson introduced. No new claims
+      and no new terms. This closes the module and is the last thing read before a gap of
+      days and before the module checkpoint, so state both sides outright — what validation
+      supports and what it leaves open, what is inside the encryption and what is outside —
+      rather than leaving either implied by the transcripts.
+
+  - type: next_lesson
+    intent: >-
+      Point at what has not happened yet: three stages have run, the channel is protected,
+      and not one byte of the message the course is named after has been read.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      One short paragraph. Say that resolution, connection and the handshake are all behind
+      the learner, that the `>` and `<` blocks have been on screen since the first lesson
+      and have never been read, and that the next session reads them. Do not name the parts
+      of a message, `Content-Length`, chunked encoding or the status line as terms, and do
+      not preview failure attribution — the message and the end-to-end pass are both
+      `m02-l01`'s, and naming either here spends what that lesson has to introduce.

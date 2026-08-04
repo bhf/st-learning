@@ -1,0 +1,64 @@
+---
+import BloomBadge from './BloomBadge.astro';
+import type { Outcome } from '../lib/schema';
+
+/**
+ * The outcomes a lesson claims, with the Bloom level and the evidence that
+ * would demonstrate each one. The lesson prose already lists the statements;
+ * what this adds is the level and the evidence, which are not in the prose.
+ */
+interface Props {
+  outcomes: Outcome[];
+}
+
+const { outcomes } = Astro.props;
+---
+
+{
+  outcomes.length > 0 && (
+    <ul class="outcomes">
+      {outcomes.map((outcome) => (
+        <li class="outcomes__item">
+          <p class="outcomes__statement">
+            {outcome.statement}
+            <BloomBadge bloom={outcome.bloom} />
+          </p>
+          {outcome.evidence && (
+            <p class="outcomes__evidence">
+              <span class="outcomes__label">Shown by</span> {outcome.evidence}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .outcomes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .outcomes__statement {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 550;
+  }
+
+  .outcomes__evidence {
+    margin: 0.15rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+
+  .outcomes__label {
+    font-weight: 600;
+  }
+</style>

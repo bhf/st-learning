@@ -1,0 +1,223 @@
+---
+import type { GetStaticPaths } from 'astro';
+
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Prose from '../../../components/Prose.astro';
+import { findModule, getAllCourses, type CourseEntry } from '../../../lib/courses';
+import { formatMinutes } from '../../../lib/format';
+
+export const getStaticPaths = (() =>
+  getAllCourses()
+    .filter((course) => course.project !== null)
+    .map((course) => ({
+      params: { course: course.slug },
+      props: { course },
+    }))) satisfies GetStaticPaths;
+
+interface Props {
+  course: CourseEntry;
+}
+
+const { course } = Astro.props;
+const project = course.project!;
+const brief = project.project;
+const criteriaById = new Map(project.rubric.map((criterion) => [criterion.id, criterion]));
+const duration = formatMinutes(brief.estimated_minutes);
+---
+
+<BaseLayout title={`${brief.title} — ${course.title}`} wide>
+  <Breadcrumb
+    items={[
+      { label: 'Courses', href: '/' },
+      { label: course.title, href: course.href },
+      { label: 'Capstone project' },
+    ]}
+  />
+
+  <header>
+    <p class="badge-row">
+      <span class="badge badge--accent">Capstone project</span>
+      {duration && <span class="badge">{duration}</span>}
+    </p>
+    <h1>{brief.title}</h1>
+  </header>
+
+  <section class="prose" aria-labelledby="brief-heading">
+    <h2 id="brief-heading">The brief</h2>
+    <Prose text={brief.brief} />
+  </section>
+
+  <div class="split">
+    {
+      brief.deliverables.length > 0 && (
+        <section aria-labelledby="deliverables-heading">
+          <h2 id="deliverables-heading">What you hand in</h2>
+          <ul>
+            {brief.deliverables.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      brief.constraints.length > 0 && (
+        <section aria-labelledby="constraints-heading">
+          <h2 id="constraints-heading">Constraints</h2>
+          <ul>
+            {brief.constraints.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+
+  {
+    project.milestones.length > 0 && (
+      <section aria-labelledby="milestones-heading">
+        <h2 id="milestones-heading">Milestones</h2>
+        <p class="lede">Each milestone follows a module, so the project grows as the course does.</p>
+        <ol class="milestones">
+          {project.milestones.map((milestone) => {
+            const module = milestone.after ? findModule(course, milestone.after) : undefined;
+            return (
+              <li class="milestone">
+                <header class="milestone__header">
+                  <h3 class="milestone__title">{milestone.title}</h3>
+                  <span class="badge-row">
+                    {module && <span class="badge">after {module.title}</span>}
+                    {formatMinutes(milestone.estimated_minutes) && (
+                      <span class="badge">{formatMinutes(milestone.estimated_minutes)}</span>
+                    )}
+                  </span>
+                </header>
+                <Prose text={milestone.task} />
+                {milestone.produces && (
+                  <p class="milestone__produces">
+                    <span class="milestone__label">Produces</span> {milestone.produces}
+                  </p>
+                )}
+                {milestone.marked_by.length > 0 && (
+                  <p class="milestone__marked">
+                    <span class="milestone__label">Marked by</span>{' '}
+                    {milestone.marked_by
+                      .map((id) => criteriaById.get(id)?.assesses_skill ?? id)
+                      .join('; ')}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    )
+  }
+
+  {
+    project.rubric.length > 0 && (
+      <section aria-labelledby="rubric-heading">
+        <h2 id="rubric-heading">Rubric</h2>
+        <p class="lede">How the finished project is judged, one row per skill.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Criterion</th>
+                <th scope="col">Not yet</th>
+                <th scope="col">Developing</th>
+                <th scope="col">Proficient</th>
+              </tr>
+            </thead>
+            <tbody>
+              {project.rubric.map((criterion) => (
+                <tr>
+                  <th scope="row">
+                    {criterion.criterion}
+                    {criterion.assesses_skill && (
+                      <span class="rubric__skill">{criterion.assesses_skill}</span>
+                    )}
+                  </th>
+                  <td>{criterion.levels?.not_yet}</td>
+                  <td>{criterion.levels?.developing}</td>
+                  <td>{criterion.levels?.proficient}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0 2rem;
+  }
+
+  .milestones {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .milestone {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    padding: 1.1rem 1.25rem;
+  }
+
+  .milestone__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .milestone__title {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .milestone__label {
+    font-weight: 650;
+  }
+
+  .milestone__produces,
+  .milestone__marked {
+    margin: 0.5rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table-scroll table {
+    min-width: 46rem;
+  }
+
+  .table-scroll th[scope='row'] {
+    font-weight: 600;
+    width: 22%;
+  }
+
+  .rubric__skill {
+    display: block;
+    margin-top: 0.3rem;
+    font-weight: 400;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+</style>

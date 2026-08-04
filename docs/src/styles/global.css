@@ -1,0 +1,270 @@
+/* ---------------------------------------------------------------- tokens --- */
+
+/* The site is dark-only. These are the dark-scheme values of the token set
+   shared with the course viewer in web/; there is deliberately no light
+   counterpart and no prefers-color-scheme switch. */
+:root {
+  color-scheme: dark;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --bg: #14181d;
+  --bg-sunken: #1a1f26;
+  --bg-raised: #1e242b;
+  --border: #2f3841;
+  --border-strong: #45505c;
+  --text: #e7ebef;
+  --text-muted: #a3aeb9;
+  --accent: #7fb0ff;
+  --accent-contrast: #10141a;
+  --accent-soft: #1c2735;
+  --good: #6ede9f;
+  --good-soft: #14281f;
+  --bad: #ff9b93;
+  --bad-soft: #2c1a19;
+  --warn: #f2c46b;
+  --warn-soft: #2b2111;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px rgb(0 0 0 / 24%);
+  --measure: 92ch;
+}
+
+/* ----------------------------------------------------------------- reset --- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  font-family: var(--font-mono);
+  background-color: var(--bg-sunken);
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  font-size: 0.9em;
+}
+
+pre {
+  background-color: var(--bg-sunken);
+  padding: 1rem;
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+pre code {
+  background-color: transparent;
+  padding: 0;
+}
+
+blockquote {
+  border-left: 4px solid var(--border-strong);
+  margin-left: 0;
+  padding-left: 1rem;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------- images --- */
+
+/* Screenshots carry fine detail that is illegible at the 68ch prose measure, so
+   they break out of the column and centre themselves against the viewport. */
+.prose img {
+  display: block;
+  height: auto;
+  width: min(1040px, calc(100vw - 3rem));
+  max-width: none;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 1.6rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+/* ---------------------------------------------------------------- tables --- */
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.4rem 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+th,
+td {
+  border: 1px solid var(--border);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--bg-sunken);
+  font-weight: 600;
+}
+
+/* Keeps a wide table readable in the prose column rather than squeezing every
+   column until the words wrap one per line. */
+tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--bg-sunken) 45%, transparent);
+}
+
+td code,
+th code {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- diagrams --- */
+
+.diagram {
+  position: relative;
+  margin: 1.4rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  overflow-x: auto;
+}
+
+.diagram .mermaid {
+  margin: 0;
+  padding: 0;
+  background: none;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.diagram .mermaid[data-processed] {
+  font-family: var(--font-sans);
+  white-space: normal;
+}
+
+.diagram .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram .mermaid[data-diagram-failed] {
+  text-align: left;
+  color: var(--bad);
+}
+
+.diagram__expand {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.diagram__expand:hover,
+.diagram__expand:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.diagram-modal {
+  width: min(96vw, 1600px);
+  height: min(94vh, 1200px);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.diagram-modal::backdrop {
+  background: rgb(8 12 18 / 62%);
+}
+
+.diagram-modal__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.diagram-modal__close:hover,
+.diagram-modal__close:focus-visible {
+  border-color: var(--border-strong);
+}
+
+.diagram-modal__canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 3.25rem 1.25rem 1.25rem;
+  overflow: hidden;
+}
+
+/* The viewBox does the scaling once Mermaid's own width cap is off. The SVG
+   default `preserveAspectRatio: meet` letterboxes rather than crops, so a tall
+   diagram scales down to the available height instead of needing a scrollbar. */
+.diagram-modal__canvas svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}

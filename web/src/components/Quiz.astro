@@ -1,0 +1,364 @@
+---
+import BloomBadge from './BloomBadge.astro';
+import Prose from './Prose.astro';
+import type { QuizItem } from '../lib/schema';
+
+/**
+ * The lesson knowledge check.
+ *
+ * Marking happens in the browser, so the correct option and its `why_wrong`
+ * text are present in the page source. That is inherent to a static build and
+ * is fine for a viewer of your own generated material; it would not be if these
+ * quizzes were ever used for grading.
+ */
+interface Props {
+  courseSlug: string;
+  lessonId: string;
+  items: QuizItem[];
+}
+
+const { courseSlug, lessonId, items } = Astro.props;
+const gradedCount = items.filter((item) => item.kind === 'multiple_choice').length;
+---
+
+{
+  items.length > 0 && (
+    <section class="quiz" id="quiz" aria-labelledby="quiz-heading">
+      <h2 id="quiz-heading">Knowledge check</h2>
+
+      <quiz-set data-course={courseSlug} data-lesson={lessonId} data-graded={gradedCount}>
+        {items.map((item, index) => (
+          <article class="quiz-item" data-kind={item.kind} data-id={item.id}>
+            {item.kind === 'multiple_choice' ? (
+              <fieldset class="quiz-item__body">
+                <legend class="quiz-item__legend">
+                  <span>Question {index + 1}</span>
+                  <BloomBadge bloom={item.bloom} />
+                </legend>
+                <Prose text={item.prompt} class="quiz-item__prompt" />
+                <ul class="options">
+                  {(item.options ?? []).map((option, optionIndex) => (
+                    <li class="option">
+                      <label class="option__label">
+                        <input
+                          type="radio"
+                          name={item.id}
+                          value={optionIndex}
+                          data-correct={String(option.correct)}
+                        />
+                        <Prose text={option.text} class="option__text" inline />
+                        <span class="option__mark" aria-hidden="true" />
+                      </label>
+                      {option.why_wrong && (
+                        <div class="option__why" hidden>
+                          <Prose text={option.why_wrong} />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div class="quiz-item__actions">
+                  <button type="button" class="button button--primary quiz-item__check">
+                    Check answer
+                  </button>
+                  <p class="quiz-item__feedback" role="status" />
+                </div>
+              </fieldset>
+            ) : (
+              <div class="quiz-item__body">
+                <p class="quiz-item__legend">
+                  <span>Question {index + 1}</span>
+                  <BloomBadge bloom={item.bloom} />
+                  <span class="badge">short answer</span>
+                </p>
+                <Prose text={item.prompt} class="quiz-item__prompt" />
+                <label class="visually-hidden" for={`${item.id}-answer`}>
+                  Your answer to question {index + 1}
+                </label>
+                <textarea
+                  id={`${item.id}-answer`}
+                  class="quiz-item__answer"
+                  rows="4"
+                  placeholder="Write your answer here, then compare it with the criteria below."
+                />
+                {item.success_criteria && (
+                  <details class="reveal">
+                    <summary>What a good answer contains</summary>
+                    <div class="reveal__body">
+                      <Prose text={item.success_criteria} />
+                    </div>
+                  </details>
+                )}
+              </div>
+            )}
+          </article>
+        ))}
+
+        <div class="quiz-set__footer">
+          <p class="quiz-set__summary" role="status" />
+          <button type="button" class="button button--quiet quiz-set__reset" hidden>
+            Reset quiz
+          </button>
+        </div>
+      </quiz-set>
+    </section>
+  )
+}
+
+<style>
+  .quiz-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    margin: 1rem 0;
+  }
+
+  .quiz-item__body {
+    border: 0;
+    margin: 0;
+    padding: 1.1rem 1.25rem;
+    min-width: 0;
+  }
+
+  .quiz-item__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 650;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .quiz-item__prompt {
+    margin: 0 0 0.9rem;
+  }
+
+  .options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .option__label {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .option__label:hover {
+    border-color: var(--border-strong);
+  }
+
+  .option__label input {
+    margin: 0.3rem 0 0;
+  }
+
+  .option__mark {
+    font-weight: 700;
+    visibility: hidden;
+  }
+
+  .option__why {
+    margin: 0.4rem 0 0 2rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--bad);
+    background: var(--bad-soft);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.92rem;
+  }
+
+  /* Correct and incorrect are marked by a symbol and wording as well as colour. */
+  .option.is-correct .option__label {
+    border-color: var(--good);
+    background: var(--good-soft);
+  }
+
+  .option.is-correct .option__mark {
+    visibility: visible;
+    color: var(--good);
+  }
+
+  .option.is-correct .option__mark::after {
+    content: "\2713";
+  }
+
+  .option.is-wrong .option__label {
+    border-color: var(--bad);
+    background: var(--bad-soft);
+  }
+
+  .option.is-wrong .option__mark {
+    visibility: visible;
+    color: var(--bad);
+  }
+
+  .option.is-wrong .option__mark::after {
+    content: "\2717";
+  }
+
+  .quiz-item__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+  }
+
+  .quiz-item__feedback {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .quiz-item__feedback.is-correct {
+    color: var(--good);
+  }
+
+  .quiz-item__feedback.is-wrong {
+    color: var(--bad);
+  }
+
+  .quiz-item__answer {
+    width: 100%;
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    resize: vertical;
+  }
+
+  .quiz-set__footer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    min-height: 1.5rem;
+  }
+
+  .quiz-set__summary {
+    margin: 0;
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  import { recordQuizScore } from '../scripts/progress';
+
+  class QuizSet extends HTMLElement {
+    connectedCallback() {
+      const courseSlug = this.dataset.course;
+      const lessonId = this.dataset.lesson;
+      const graded = Number(this.dataset.graded ?? '0');
+      if (!courseSlug || !lessonId) return;
+
+      const items = Array.from(
+        this.querySelectorAll<HTMLElement>('.quiz-item[data-kind="multiple_choice"]'),
+      );
+      const summary = this.querySelector<HTMLElement>('.quiz-set__summary');
+      const reset = this.querySelector<HTMLButtonElement>('.quiz-set__reset');
+      const answered = new Map<string, boolean>();
+
+      const refreshSummary = () => {
+        if (!summary) return;
+        if (answered.size === 0) {
+          summary.textContent = '';
+          if (reset) reset.hidden = true;
+          return;
+        }
+        const correct = Array.from(answered.values()).filter(Boolean).length;
+        summary.textContent =
+          answered.size < graded
+            ? `${correct} of ${answered.size} correct so far.`
+            : `Finished: ${correct} of ${graded} correct.`;
+        if (reset) reset.hidden = false;
+        if (answered.size === graded) {
+          recordQuizScore(courseSlug, lessonId, { correct, total: graded });
+        }
+      };
+
+      for (const item of items) {
+        const inputs = Array.from(item.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+        const check = item.querySelector<HTMLButtonElement>('.quiz-item__check');
+        const feedback = item.querySelector<HTMLElement>('.quiz-item__feedback');
+        const itemId = item.dataset.id;
+        if (!check || !feedback || !itemId || inputs.length === 0) continue;
+
+        check.addEventListener('click', () => {
+          const chosen = inputs.find((input) => input.checked);
+          if (!chosen) {
+            feedback.className = 'quiz-item__feedback';
+            feedback.textContent = 'Choose an option first.';
+            return;
+          }
+
+          const isCorrect = chosen.dataset.correct === 'true';
+
+          for (const input of inputs) {
+            const option = input.closest('.option');
+            const why = option?.querySelector<HTMLElement>('.option__why');
+            if (!option) continue;
+            option.classList.toggle('is-correct', input.dataset.correct === 'true');
+            option.classList.toggle(
+              'is-wrong',
+              input === chosen && input.dataset.correct !== 'true',
+            );
+            // Only explain the option the learner actually picked.
+            if (why) why.hidden = input !== chosen;
+            input.disabled = true;
+          }
+
+          feedback.className = `quiz-item__feedback ${isCorrect ? 'is-correct' : 'is-wrong'}`;
+          feedback.textContent = isCorrect
+            ? 'Correct.'
+            : 'Not quite — the correct option is marked, and yours is explained below it.';
+          check.disabled = true;
+
+          answered.set(itemId, isCorrect);
+          refreshSummary();
+        });
+      }
+
+      reset?.addEventListener('click', () => {
+        for (const item of items) {
+          for (const input of item.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+            input.disabled = false;
+            input.checked = false;
+            input.closest('.option')?.classList.remove('is-correct', 'is-wrong');
+          }
+          for (const why of item.querySelectorAll<HTMLElement>('.option__why')) {
+            why.hidden = true;
+          }
+          const check = item.querySelector<HTMLButtonElement>('.quiz-item__check');
+          const feedback = item.querySelector<HTMLElement>('.quiz-item__feedback');
+          if (check) check.disabled = false;
+          if (feedback) {
+            feedback.className = 'quiz-item__feedback';
+            feedback.textContent = '';
+          }
+        }
+        answered.clear();
+        refreshSummary();
+        items[0]?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
+      });
+    }
+  }
+
+  if (!customElements.get('quiz-set')) {
+    customElements.define('quiz-set', QuizSet);
+  }
+</script>

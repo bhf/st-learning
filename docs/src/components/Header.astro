@@ -1,0 +1,189 @@
+---
+import { getCollection } from 'astro:content';
+import { SITE_TITLE } from '../consts';
+import HeaderLink from './HeaderLink.astro';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<header class="site-header">
+	<div class="site-header__inner">
+		<a class="site-header__brand" href="/">{SITE_TITLE}</a>
+		<nav class="site-header__nav">
+			<HeaderLink href="/about">About</HeaderLink>
+			<HeaderLink href="/getting-started">Getting Started</HeaderLink>
+			<div class="dropdown">
+				<a class="dropdown__link" href="/blog">Deep Dives</a>
+				<button
+					class="dropdown__toggle"
+					aria-expanded="false"
+					aria-haspopup="true"
+					aria-label="Show deep dive articles"
+				>
+					<span class="dropdown__caret" aria-hidden="true">▾</span>
+				</button>
+				<ul class="dropdown__menu">
+					{posts.map((post) => (
+						<li><a href={`/blog/${post.id}/`}>{post.data.title}</a></li>
+					))}
+				</ul>
+			</div>
+		</nav>
+		<a
+			class="site-header__github"
+			href="https://github.com/bhf/stay-learning"
+			target="_blank"
+			rel="noopener"
+			aria-label="GitHub"
+		>
+			<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false">
+				<path
+					fill="currentColor"
+					d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+				/>
+			</svg>
+		</a>
+	</div>
+</header>
+<style>
+	.site-header {
+		background: #0d1117;
+		border-bottom: 1px solid var(--border);
+		position: sticky;
+		top: 0;
+		z-index: 10;
+	}
+	.site-header__inner {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 0.6rem 1.25rem;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	.site-header__brand {
+		font-weight: 650;
+		font-size: 1.02rem;
+		color: var(--text);
+		text-decoration: none;
+		margin-right: 0.5rem;
+	}
+	.site-header__nav {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.site-header__github {
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		color: var(--text-muted);
+	}
+	.site-header__github:hover {
+		color: var(--text);
+	}
+	@media (max-width: 720px) {
+		.site-header__github {
+			display: none;
+		}
+	}
+
+	/* ---- dropdown ---- */
+	/* The label navigates to the index; only the caret opens the menu, so the
+	   menu never traps keyboard focus the way a link-as-trigger did. */
+	.dropdown {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+	.dropdown__link {
+		padding: 0.4rem 0.15rem 0.4rem 0.6rem;
+		border-radius: var(--radius-sm);
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		text-decoration: none;
+	}
+	.dropdown__link:hover {
+		color: var(--text);
+		text-decoration: none;
+	}
+	.dropdown__toggle {
+		all: unset;
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		padding: 0.4rem 0.5rem 0.4rem 0.2rem;
+		border-radius: var(--radius-sm);
+		color: var(--text-muted);
+		font-family: inherit;
+	}
+	.dropdown__toggle:hover {
+		color: var(--text);
+	}
+	.dropdown__caret {
+		font-size: 0.7rem;
+		line-height: 1;
+	}
+	.dropdown.open .dropdown__caret {
+		transform: rotate(180deg);
+	}
+	.dropdown__menu {
+		display: none;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		margin: 0.35rem 0 0;
+		padding: 0.4rem 0;
+		list-style: none;
+		background: var(--bg-raised);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		box-shadow: var(--shadow);
+		min-width: 280px;
+		z-index: 20;
+	}
+	.dropdown.open .dropdown__menu {
+		display: block;
+	}
+	.dropdown__menu li a {
+		display: block;
+		padding: 0.4rem 0.9rem;
+		color: var(--text);
+		text-decoration: none;
+		font-size: 0.88rem;
+		white-space: nowrap;
+	}
+	.dropdown__menu li a:hover {
+		background: var(--bg-sunken);
+		color: var(--accent);
+	}
+</style>
+
+<script>
+	document.addEventListener('click', (e) => {
+		const toggle = (e.target as HTMLElement).closest('.dropdown__toggle');
+		const dropdown = (e.target as HTMLElement).closest('.dropdown');
+
+		// Close all other dropdowns
+		document.querySelectorAll('.dropdown.open').forEach((el) => {
+			if (el !== dropdown) {
+				el.classList.remove('open');
+				el.querySelector('.dropdown__toggle')?.setAttribute('aria-expanded', 'false');
+			}
+		});
+
+		if (toggle) {
+			const parent = toggle.closest('.dropdown')!;
+			const isOpen = parent.classList.toggle('open');
+			toggle.setAttribute('aria-expanded', String(isOpen));
+		} else if (!dropdown) {
+			// Clicked outside — close all
+			document.querySelectorAll('.dropdown.open').forEach((el) => {
+				el.classList.remove('open');
+				el.querySelector('.dropdown__toggle')?.setAttribute('aria-expanded', 'false');
+			});
+		}
+	});
+</script>

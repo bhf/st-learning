@@ -1,0 +1,11 @@
+# Local development environment
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Web viewer
+web/node_modules/
+web/dist/
+web/.astro/

@@ -1,0 +1,559 @@
+schema_version: 1
+
+lesson: m02-l01
+
+# Every stimulus is supplied with its item. A live public endpoint will very likely
+# negotiate HTTP/2 and show none of this framing, so where a command is quoted it carries
+# `--http1.1`, and the message listings are captures rather than something to reproduce.
+
+items:
+  # --- m02-l01-o1: where the parts of a message end -------------------------
+  - id: m02-l01-q1
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      A captured response from the orders endpoint, shown whole:
+
+      ```
+      HTTP/1.1 200 OK
+      Date: Mon, 03 Aug 2026 09:14:02 GMT
+      Content-Type: text/plain
+      Content-Length: 84
+      Server: ExampleServer
+
+      Status: shipped
+      Carrier: overnight
+
+      Note: the parcel left the warehouse on Tuesday.
+      ```
+
+      A colleague reads down it and says the header block ends where the lines stop looking
+      like headers. Which line actually ends the header block?
+    options:
+      - text: >-
+          `Server: ExampleServer`, the last header field in the message.
+        correct: false
+        why_wrong: >-
+          That is the last header field, and it sits inside the block rather than closing
+          it. What ends the block is the empty line after it — which is exactly why a
+          receiver can stop reading header fields without ever having to know in advance
+          which field will turn out to be the last one.
+      - text: >-
+          The empty line between `Server: ExampleServer` and `Status: shipped`.
+        correct: true
+      - text: >-
+          The empty line between `Carrier: overnight` and `Note: the parcel left the
+          warehouse on Tuesday.`
+        correct: false
+        why_wrong: >-
+          This treats `Status: shipped` and `Carrier: overnight` as header fields because
+          they are a name, a colon and a value. They are the warehouse's own labels inside
+          the body. The header block ends at the first empty line, and every byte after
+          that one is body no matter what it looks like.
+      - text: >-
+          `Carrier: overnight`, the last line in the message that is a name, a colon and a
+          value.
+        correct: false
+        why_wrong: >-
+          A colon does not make a header field; position does. This line is already past
+          the empty line that closed the block, so it is body text that happens to be
+          punctuated like a header. Reading by appearance is what the blank-line rule
+          exists to replace.
+
+  - id: m02-l01-q2
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      Two responses captured from the same endpoint minutes apart. Both carry the same kind
+      of content and both are shown complete.
+
+      Response A:
+
+      ```
+      HTTP/1.1 200 OK
+      Content-Type: application/json
+      Content-Length: 3184
+      Server: ExampleServer
+
+      {"order":"4417","history":[ ... 3184 bytes in total ... ]}
+      ```
+
+      Response B:
+
+      ```
+      HTTP/1.1 200 OK
+      Content-Type: application/json
+      Transfer-Encoding: chunked
+      Server: ExampleServer
+
+      1b
+      {"order":"4417","state":"pa
+      7
+      cking"}
+      0
+
+      ```
+
+      What does the difference between the two ways of ending the body record?
+    options:
+      - text: >-
+          That the second body was too large to send in one piece, so the server split it
+          across several writes.
+        correct: false
+        why_wrong: >-
+          Read the two size lines in Response B. `1b` and `7` are 27 and 7 bytes, so its
+          whole body is 34 bytes against 3184 in Response A — the smaller body is the
+          chunked one. Size cannot be what chose the delimiter. Splitting bytes across the
+          `TCP connection` happens to both responses and is invisible at this level.
+      - text: >-
+          That the second server could not state a length, so its body ends when the
+          connection closes and the client has to wait for that.
+        correct: false
+        why_wrong: >-
+          `chunked encoding` exists precisely so the receiver never has to wait for a
+          close. The `0` line is a zero-length chunk and it is an explicit end, which is
+          why the same `TCP connection` can go straight on to carry another request.
+      - text: >-
+          Whether the sender knew the finished size of the body when it began writing it.
+          Response A had the whole document ready and could state `Content-Length`;
+          Response B started sending before the total was settled and announced each piece
+          as it went.
+        correct: true
+      - text: >-
+          That the second body is encoded differently and has to be decoded before it can
+          be read.
+        correct: false
+        why_wrong: >-
+          `chunked encoding` frames the body — it says where each piece starts and stops —
+          without transforming a single byte of it. Remove the size lines and the
+          terminator and what is left is the body exactly as the server wrote it.
+
+  - id: m02-l01-q3
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: short_answer
+    prompt: >-
+      A colleague has never read a raw HTTP response and asks you to describe its shape
+      from memory. Write out, in order, the parts of a response message and what ends each
+      one, using the names this lesson gave them — including both the generic name for the
+      first line and the name that line carries in a response. Then name the two ways a
+      sender can say where the body ends, and say what the choice between them records
+      about the sender.
+    success_criteria: >-
+      Names the parts in order — a `start line`, which in a response is the `status line`;
+      a block of `header field` lines, one per line; an empty line; then the body — and
+      names the empty line, rather than the appearance of the lines beneath it, as what
+      ends the header block. Names `Content-Length` and `chunked encoding` as the two ways
+      the end of the body is stated, and states that the choice records whether the sender
+      knew the finished size of the body when it began writing rather than how large the
+      body turned out to be. An answer that lists the parts correctly but ends the header
+      block at the first line that does not look like a header is incomplete.
+
+  - id: m02-l01-q4
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      Part of a run made with `curl -v --http1.1 https://example.com/orders/4417`:
+
+      ```
+      > GET /orders/4417 HTTP/1.1
+      > Host: example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      < Content-Type: text/plain
+      < Content-Length: 84
+      <
+      ```
+
+      A colleague says the `<` lines are the bytes that arrived, printed exactly as they
+      came off the network. What is actually true of them?
+    options:
+      - text: >-
+          They are curl's parse of the response. curl could only print them as separate
+          lines because it had already worked out where each one started and stopped, which
+          is itself evidence that the message carries its own boundaries.
+        correct: true
+      - text: >-
+          They are the bytes as they arrived, since curl is reading a stream and passing it
+          through unchanged.
+        correct: false
+        why_wrong: >-
+          Nothing arrived as a tidy line with a `<` in front of it. curl added the prefix
+          and decided where each line ended, and that decision is the whole point — this is
+          the same misreading first corrected in `m01-l01`, where `>` and `<` were still
+          only labels for direction.
+      - text: >-
+          They are the bytes, re-ordered by curl so that the header fields appear together
+          above the body.
+        correct: false
+        why_wrong: >-
+          The order is the message's own — a `start line`, then `header field` lines, then
+          the body — and it arrived that way. curl rearranged nothing; a receiver that
+          reordered the parts could not find the boundaries at all.
+      - text: >-
+          They are curl's summary of the response, with header fields it judged
+          uninteresting left out.
+        correct: false
+        why_wrong: >-
+          curl is not selecting: every header field the server sent is printed. What curl
+          contributed is the prefix and the line boundaries, and it could only contribute
+          the boundaries because the message stated them.
+
+  # --- m02-l01-o2: headers as claims their sender is making -----------------
+  - id: m02-l01-q5
+    assesses: m02-l01-o2
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      From a run made with `curl -v --http1.1 https://example.com/orders/4417`, the block
+      curl sent:
+
+      ```
+      > GET /orders/4417 HTTP/1.1
+      > Host: example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      ```
+
+      The connection was already open to `93.184.216.34` on port 443 when this was sent. A
+      colleague points at `Host` and says curl included it so the request would reach the
+      right machine. What is `Host` actually asserting?
+    options:
+      - text: >-
+          That the client wants the response delivered back to `example.com` rather than to
+          its own address.
+        correct: false
+        why_wrong: >-
+          No header field routes the response anywhere. It comes back over the same
+          `TCP connection` the request went out on, which is why the transcript shows the
+          `<` block under the `>` block with nothing addressed in between. `Host` says what
+          the request is about, not where the answer goes.
+      - text: >-
+          That the client resolved `example.com` and is telling the server which `resolver`
+          answer it ended up using.
+        correct: false
+        why_wrong: >-
+          The value carries a `hostname`, not an `IP address`, so it cannot report which
+          `record` the client picked — and the server has no use for that. Which address
+          was chosen is the client's business and stops mattering once the connection is
+          open.
+      - text: >-
+          That the certificate the server presented has to match `example.com`, and this
+          header field is what the client checks it against.
+        correct: false
+        why_wrong: >-
+          That check already happened, during the `handshake`, against `SNI` and the
+          `certificate`, and was finished before this message existed. `Host` is a claim
+          made inside the message; validation is not done with it.
+      - text: >-
+          That the request is for the site `example.com` at whatever address it reached —
+          one address can serve many sites — and it is the second time the client has named
+          that `hostname`, because `SNI` carried the same name before the encryption
+          started.
+        correct: true
+
+  - id: m02-l01-q6
+    assesses: m02-l01-o2
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      Both header blocks from one run of `curl -v --http1.1 https://example.com/orders/4417`:
+
+      ```
+      > GET /orders/4417 HTTP/1.1
+      > Host: example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      < Content-Type: text/plain
+      < Content-Length: 84
+      < Server: ExampleServer
+      <
+      ```
+
+      Sort every header field into two groups: the client asserting something about itself
+      or about what it will take, and the server describing the response it is returning.
+      Then take `Accept` and `Content-Type` and say what their sender is asserting by
+      including them at all.
+    success_criteria: >-
+      Places `Host`, `User-Agent` and `Accept` with the client and `Content-Type`,
+      `Content-Length` and `Server` with the server, leaving nothing unsorted, and does not
+      treat the request line, the `status line` or the two empty lines as header fields.
+      For `Accept`, states that the client is saying what kinds of content it is willing to
+      receive; for `Content-Type`, states that the server is saying how the returned bytes
+      are to be read. Giving a field's own name back as its meaning — that `Content-Type`
+      states the content type — does not meet this.
+
+  # --- m02-l01-o3: a status code as a claim ---------------------------------
+  - id: m02-l01-q7
+    assesses: m02-l01-o3
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      Two responses, each shown from its `status line` down to the end of its header block.
+
+      Run A:
+
+      ```
+      < HTTP/1.1 503 Service Unavailable
+      < Retry-After: 120
+      < Content-Length: 0
+      <
+      ```
+
+      Run B:
+
+      ```
+      < HTTP/1.1 404 Not Found
+      < Content-Type: text/plain
+      < Content-Length: 9
+      <
+      ```
+
+      For each, say what the server is asserting about the request it received, and what,
+      if anything, it is asking the client to do next. You already know both codes on
+      sight, so do not answer by naming them.
+    success_criteria: >-
+      For Run A, states that the server is asserting it is presently unable to serve the
+      request and that a later attempt may succeed, and reads `Retry-After: 120` as the
+      server saying when that attempt should be made. For Run B, states that the server has
+      nothing at the path that was asked for and is asking nothing further of the client.
+      Both answers state the claim. Giving the code's usual name back — that it is a
+      not-found, that the service is unavailable — restates what could be read off the
+      `status line` before the course started and does not meet this.
+
+  - id: m02-l01-q8
+    assesses: m02-l01-o3
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      A run made with `curl -v --http1.1` and no redirect following. The whole response:
+
+      ```
+      < HTTP/1.1 301 Moved Permanently
+      < Location: https://example.com/orders/4417/
+      < Content-Length: 0
+      <
+      ```
+
+      What is the server claiming, and what is it asking of the client?
+    options:
+      - text: >-
+          That it has already fetched the resource from the address in `Location`, and this
+          response is carrying it back.
+        correct: false
+        why_wrong: >-
+          `Content-Length: 0` says there is no body here at all, so nothing has been
+          carried back. The server is pointing at an address, not fetching from it.
+      - text: >-
+          That the resource is addressed at the URL in `Location` rather than at the one
+          asked for, and that the client should reissue its request there.
+        correct: true
+      - text: >-
+          That the resource has been removed, and the client should stop asking for it.
+        correct: false
+        why_wrong: >-
+          A server with nothing at the path says so and asks nothing further of the client.
+          This one supplied a `Location` header field, which is the opposite move — it is
+          telling the client where to go instead, which only makes sense if the resource is
+          still somewhere.
+      - text: >-
+          That the client has to open a new `TCP connection` to the host named in
+          `Location` before anything further can happen.
+        correct: false
+        why_wrong: >-
+          The claim is about where the resource is addressed, not about transport. The host
+          in `Location` is the one already connected to, so the open connection can carry
+          the reissued request. A different host would need a new connection, but that
+          would be a consequence of the claim rather than the claim itself.
+
+  # --- m02-l01-o4: the four-stage trace and its hand-offs -------------------
+  - id: m02-l01-q9
+    assesses: m02-l01-o4
+    bloom: analyze
+    kind: multiple_choice
+    prompt: |-
+      One complete run, printed whole:
+
+      ```
+      $ curl -v --http1.1 https://example.com/orders/4417
+      * Host example.com:443 was resolved.
+      * IPv4: 93.184.216.34
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      * ALPN: curl offers http/1.1
+      * TLSv1.3 (OUT), TLS handshake, Client hello (1):
+      * TLSv1.3 (IN), TLS handshake, Server hello (2):
+      * TLSv1.3 (IN), TLS handshake, Certificate (11):
+      * TLSv1.3 (OUT), TLS handshake, Finished (20):
+      * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+      * Server certificate:
+      *  subject: CN=example.com
+      *  issuer: C=US, O=Example CA, CN=Example CA R3
+      * SSL certificate verify ok.
+      > GET /orders/4417 HTTP/1.1
+      > Host: example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      < Content-Type: text/plain
+      < Content-Length: 84
+      <
+      ```
+
+      Divide it into its four stretches. Which line is the first line of the HTTP exchange,
+      and what did the stage before it hand over that the exchange could not have started
+      without?
+    options:
+      - text: >-
+          `< HTTP/1.1 200 OK`, and the connection handed over an open path to the peer.
+        correct: false
+        why_wrong: >-
+          That line is the server's answer to a request sent five lines above it, in the
+          `>` block. Starting the exchange at the response drops the half of it curl sent,
+          and the connection is two stretches earlier — every TLS line between them belongs
+          to a stage the connection had to finish before it could begin.
+      - text: >-
+          `* Connected to example.com (93.184.216.34) port 443`, and resolution handed over
+          an address.
+        correct: false
+        why_wrong: >-
+          The hand-off named is real, but it is resolution's into the connection, not
+          anything's into the exchange. That line closes the connection stretch, and the
+          nine `*` lines beneath it are a whole stage that has not run yet.
+      - text: >-
+          `* SSL certificate verify ok.`, and the `certificate` handed over proof of who
+          the peer is.
+        correct: false
+        why_wrong: >-
+          That is the last line of the handshake stretch rather than the first of the
+          exchange, and it begins with `*` — curl narrating its own state, not a byte of
+          any HTTP message. The exchange begins where curl starts sending.
+      - text: >-
+          `> GET /orders/4417 HTTP/1.1`, and the `handshake` handed over the protected
+          channel the message needed.
+        correct: true
+
+  - id: m02-l01-q10
+    assesses: m02-l01-o4
+    bloom: analyze
+    kind: short_answer
+    prompt: >-
+      A colleague summarises a successful run like this — curl looked up the name, opened a
+      connection, did TLS, then sent the request. Every stage is named and they are in the
+      right order. Say what is missing that makes this a list rather than a trace, and
+      supply it for each of the three joins.
+    success_criteria: >-
+      States that the summary names the stages but not what any stage handed the next, so
+      nothing in it explains why the order could not be different or what a stopped run
+      would prove. Supplies three hand-offs — resolution produced an `IP address` out of
+      the `record` set the `resolver` returned, which the connection had to hold before it
+      could open anything; the `TCP connection` to that address and `port` produced a path
+      to the peer, which the `handshake` had to hold before it could exchange a message;
+      the `handshake` produced the protected channel, which the exchange had to hold before
+      the `start line` could be sent. Adding detail to each stage without naming what
+      crosses between them does not meet this.
+
+  # --- m02-l01-o5: attributing a failure from client-side evidence ----------
+  - id: m02-l01-q11
+    assesses: m02-l01-o5
+    bloom: analyze
+    kind: multiple_choice
+    prompt: |-
+      This run stopped:
+
+      ```
+      $ curl -v --http1.1 https://example.com/orders/4417
+      * Host example.com:443 was resolved.
+      * IPv4: 93.184.216.34
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      * ALPN: curl offers http/1.1
+      * TLSv1.3 (OUT), TLS handshake, Client hello (1):
+      * TLSv1.3 (IN), TLS handshake, Server hello (2):
+      * TLSv1.3 (IN), TLS handshake, Certificate (11):
+      * SSL certificate problem: unable to get local issuer certificate
+      * Closing connection
+      curl: (60) SSL certificate problem: unable to get local issuer certificate
+      ```
+
+      Which attribution is correct, together with the evidence it rests on?
+    options:
+      - text: >-
+          Resolution — the client may have been handed an address that does not serve this
+          site, which is why the `certificate` did not check out.
+        correct: false
+        why_wrong: >-
+          `* IPv4: 93.184.216.34` and the line under it show resolution produced an address
+          and the client used it, and no resolution error appears anywhere in the run. The
+          complaint on screen is about who issued the `certificate`, which is a claim about
+          the peer rather than about the lookup.
+      - text: >-
+          The connection — the far end dropped it, which is what `* Closing connection`
+          records.
+        correct: false
+        why_wrong: >-
+          `* Connected to example.com (93.184.216.34) port 443` is already on screen, so
+          the `TCP connection` succeeded. The close beneath is curl tearing down a
+          connection it held, after deciding not to continue. A connection failure would
+          have stopped the run above the TLS lines, not below three of them.
+      - text: >-
+          The TLS `handshake`, read off `* SSL certificate problem: unable to get local
+          issuer certificate` — and the HTTP exchange is ruled out by an absence, since no
+          `>` line appears at all.
+        correct: true
+      - text: >-
+          The HTTP exchange — the server refused the request, and curl reported the refusal
+          as a certificate problem.
+        correct: false
+        why_wrong: >-
+          There is no `>` block and no `<` block in this run, so nothing was sent and no
+          `status line` came back. That absence is itself the evidence: the exchange never
+          started, and a stage that never started cannot have produced the outcome.
+
+  - id: m02-l01-q12
+    assesses: m02-l01-o5
+    bloom: analyze
+    kind: short_answer
+    prompt: |-
+      A run that did not give the caller what they wanted:
+
+      ```
+      $ curl -v --http1.1 https://example.com/orders/4417
+      * Host example.com:443 was resolved.
+      * IPv4: 93.184.216.34
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+      * SSL certificate verify ok.
+      > GET /orders/4417 HTTP/1.1
+      > Host: example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 503 Service Unavailable
+      < Retry-After: 120
+      < Content-Length: 0
+      <
+      ```
+
+      A colleague looks at it and says the server is down, and that is all there is to it.
+      Say what the arrival of that `status line` already establishes about this run, and
+      whether the code on its own names the stage that produced the outcome.
+    success_criteria: >-
+      States that the response arrived at all, so resolution, the `TCP connection` and the
+      `handshake` must all have completed — a message cannot come back over a channel that
+      was never opened — and cites either the `*` lines that show each one or the presence
+      of the `<` block itself as the evidence. States that the code does not name the stage
+      that produced the outcome: it is a claim made by a server the client reached
+      successfully, which places the outcome in the HTTP exchange and rules out the three
+      stages before it. Stopping at the server being down, without saying what the
+      transcript already rules out, does not meet this.

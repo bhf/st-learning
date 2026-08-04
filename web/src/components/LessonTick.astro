@@ -1,0 +1,45 @@
+---
+/** A tick next to a lesson link once that lesson has been marked complete. */
+interface Props {
+  courseSlug: string;
+  lessonId: string;
+}
+
+const { courseSlug, lessonId } = Astro.props;
+---
+
+<lesson-tick data-course={courseSlug} data-lesson={lessonId} hidden>
+  <span class="lesson-tick" aria-hidden="true">&#10003;</span>
+  <span class="visually-hidden">Completed</span>
+</lesson-tick>
+
+<style>
+  lesson-tick[hidden] {
+    display: none;
+  }
+
+  .lesson-tick {
+    color: var(--good);
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { isComplete, onProgressChange } from '../scripts/progress';
+
+  class LessonTick extends HTMLElement {
+    connectedCallback() {
+      const courseSlug = this.dataset.course;
+      const lessonId = this.dataset.lesson;
+      if (!courseSlug || !lessonId) return;
+
+      onProgressChange(() => {
+        this.hidden = !isComplete(courseSlug, lessonId);
+      });
+    }
+  }
+
+  if (!customElements.get('lesson-tick')) {
+    customElements.define('lesson-tick', LessonTick);
+  }
+</script>

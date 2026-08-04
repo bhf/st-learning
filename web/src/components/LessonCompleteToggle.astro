@@ -1,0 +1,71 @@
+---
+/**
+ * Marks a lesson complete. Purely a local convenience, so the control is hidden
+ * until the script confirms it can actually remember the answer.
+ */
+interface Props {
+  courseSlug: string;
+  lessonId: string;
+}
+
+const { courseSlug, lessonId } = Astro.props;
+---
+
+<lesson-complete data-course={courseSlug} data-lesson={lessonId} hidden>
+  <button type="button" class="button lesson-complete__button" aria-pressed="false">
+    <span class="lesson-complete__mark" aria-hidden="true"></span>
+    <span class="lesson-complete__text">Mark as complete</span>
+  </button>
+</lesson-complete>
+
+<style>
+  lesson-complete[hidden] {
+    display: none;
+  }
+
+  .lesson-complete__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .lesson-complete__button[aria-pressed='true'] {
+    border-color: var(--good);
+    color: var(--good);
+    background: var(--good-soft);
+  }
+
+  .lesson-complete__button[aria-pressed='true'] .lesson-complete__mark::after {
+    content: '\2713';
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { isComplete, onProgressChange, setComplete } from '../scripts/progress';
+
+  class LessonComplete extends HTMLElement {
+    connectedCallback() {
+      const courseSlug = this.dataset.course;
+      const lessonId = this.dataset.lesson;
+      const button = this.querySelector<HTMLButtonElement>('.lesson-complete__button');
+      const text = this.querySelector<HTMLElement>('.lesson-complete__text');
+      if (!courseSlug || !lessonId || !button || !text) return;
+
+      onProgressChange(() => {
+        const done = isComplete(courseSlug, lessonId);
+        button.setAttribute('aria-pressed', String(done));
+        text.textContent = done ? 'Completed' : 'Mark as complete';
+        this.hidden = false;
+      });
+
+      button.addEventListener('click', () => {
+        setComplete(courseSlug, lessonId, !isComplete(courseSlug, lessonId));
+      });
+    }
+  }
+
+  if (!customElements.get('lesson-complete')) {
+    customElements.define('lesson-complete', LessonComplete);
+  }
+</script>

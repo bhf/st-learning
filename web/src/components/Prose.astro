@@ -1,0 +1,42 @@
+---
+import { renderInlineMarkdown, renderMarkdown } from '../lib/markdown';
+
+/**
+ * Renders a prose field taken from YAML.
+ *
+ * These fields are Markdown. Quiz prompts in particular carry fenced code
+ * blocks — a question about a commit or a diff is the code — so emitting them
+ * as text shows the learner the backticks instead of the block.
+ *
+ * `inline` is for a field that sits somewhere a paragraph cannot: a quiz
+ * option's label, a rubric cell.
+ */
+interface Props {
+  text?: string | null;
+  class?: string;
+  inline?: boolean;
+}
+
+const { text, class: className, inline = false } = Astro.props;
+
+const html = inline ? await renderInlineMarkdown(text) : await renderMarkdown(text);
+---
+
+{
+  html &&
+    (inline ? (
+      <span class={className} set:html={html} />
+    ) : (
+      <div class:list={['prose-block', className]} set:html={html} />
+    ))
+}
+
+<style>
+  .prose-block > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .prose-block > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>

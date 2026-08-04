@@ -1,0 +1,27 @@
+# Run log
+
+- 2026-08-03 | course-orchestrator | scaffolded courses/how-http-requests-travel | marked stale: none
+- 2026-08-03 | audience-analyst | wrote audience.yaml | marked stale: none (all downstream artefacts still missing)
+- 2026-08-03 | curriculum-designer | wrote curriculum.yaml, populated m01 with 3 lessons in course.yaml, backfilled 5 address_in links in audience.yaml | marked stale: none (all downstream artefacts still missing)
+- 2026-08-03 | audience-analyst | rewrote audience.yaml for a 120 minute, four session budget, restored framing to must_teach, reset 5 address_in links to null | marked stale: curriculum (all other downstream artefacts still missing)
+- 2026-08-03 | curriculum-designer | rewrote curriculum.yaml for the 120 minute budget as 2 modules and 4 lessons, repopulated the module and lesson skeleton in course.yaml, backfilled 5 address_in links in audience.yaml | marked stale: none (all downstream artefacts still missing)
+- 2026-08-03 | outcomes-designer | wrote outcomes.yaml with 18 outcomes across 4 lessons | marked stale: none (all downstream artefacts still missing)
+- 2026-08-03 | assessment-designer | wrote assessment.yaml with 7 diagnostic items, 19 formative items, 2 checkpoints and 1 summative | marked stale: none (project, all 4 plans, all content, exercises and quizzes still missing)
+- 2026-08-03 | lesson-planner | wrote modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.plan.yaml with 10 sections, 4 examples, 2 diagrams and 5 of m01's 15 terms | marked stale: none (m01-l01 content, exercises and quiz still missing)
+- 2026-08-03 | lesson-planner | wrote modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.plan.yaml with 10 sections, 3 examples, 2 diagrams and 3 of m01's 15 terms (7 left for m01-l03) | marked stale: none (m01-l02 content, exercises and quiz still missing)
+- 2026-08-03 | lesson-planner | wrote modules/m01-before-the-first-http-byte/l03-what-tls-proves.plan.yaml with 10 sections, 2 examples, 2 diagrams and 4 of m01's 15 terms (m01 closes at 12 of 15) | marked stale: none (m01-l03 content, exercises and quiz still missing)
+- 2026-08-03 | lesson-planner | wrote modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.plan.yaml with 9 sections, 3 examples, 2 diagrams and 5 of m02's 10 terms; all 4 plans now current | marked stale: none (m02-l01 content, exercises and quiz still missing)
+- 2026-08-03 | project-designer | wrote project.yaml with 2 milestones and 8 rubric criteria covering all 8 skills_unlocked | marked stale: none
+- 2026-08-03 | lesson-writer | wrote modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.md | marked stale: none
+- 2026-08-03 | exercise-generator | wrote modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.exercises.yaml | marked stale: none
+- 2026-08-03 | quiz-generator | wrote modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.quiz.yaml | marked stale: none
+- 2026-08-03 | lesson-writer | wrote modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.md | marked stale: none
+- 2026-08-03 | exercise-generator | wrote modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.exercises.yaml | marked stale: none
+- 2026-08-03 | quiz-generator | wrote modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.quiz.yaml | marked stale: none
+- 2026-08-03 | lesson-writer | wrote modules/m01-before-the-first-http-byte/l03-what-tls-proves.md | marked stale: none
+- 2026-08-03 | exercise-generator | wrote modules/m01-before-the-first-http-byte/l03-what-tls-proves.exercises.yaml | marked stale: none
+- 2026-08-03 | quiz-generator | wrote modules/m01-before-the-first-http-byte/l03-what-tls-proves.quiz.yaml | marked stale: none
+- 2026-08-03 | lesson-writer | wrote modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.md | marked stale: none
+- 2026-08-03 | exercise-generator | wrote modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.exercises.yaml | marked stale: none
+- 2026-08-03 | quiz-generator | wrote modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.quiz.yaml | marked stale: none
+- 2026-08-03 | course-orchestrator | merged 4 lesson glossary fragments into glossary.yaml as 17 terms, landed 13 wave manifest transitions in course.yaml, set course.status to authored | marked stale: none

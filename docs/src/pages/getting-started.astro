@@ -1,0 +1,139 @@
+---
+import Layout from '../layouts/BlogPost.astro';
+---
+
+<Layout
+	title="Getting Started"
+	description="Install the toolchain, generate your first course with /new-course, and read it in the web viewer."
+	pubDate={new Date('2026-08-04')}
+	centred
+>
+	<p>
+		Stay Learning runs inside VS Code. There is no SDK to install and no service to sign
+		up for — the pipeline is a set of Copilot customization files in the repository, so
+		cloning the repo is most of the setup.
+	</p>
+
+	<h2>1. What you need</h2>
+	<ul>
+		<li><strong>VS Code with GitHub Copilot</strong>, with support for custom agents, skills, prompts, and hooks</li>
+		<li><strong>Python 3.9 or newer</strong> — the validator's only dependency is PyYAML</li>
+		<li><strong>Node.js 22.12 or newer</strong> — only if you want to run the web viewer</li>
+	</ul>
+	<p>
+		Pick <strong>Claude Opus 5</strong> in the model picker before you start. Nothing in the
+		pipeline pins a model — no agent file declares one — but a course run is a long chain of
+		delegated stages where each agent has to hold a detailed contract in mind and write a
+		full artefact against it in one pass. That is where the stronger model earns its keep.
+		Lighter models will complete a run, but expect more validator failures and thinner
+		lesson prose.
+	</p>
+
+	<h2>2. Set up the validator</h2>
+	<p>
+		Run the setup script once. It finds a suitable Python, creates a <code>.venv</code>,
+		installs PyYAML, and then confirms the validator actually runs against the current
+		course state.
+	</p>
+	<pre><code>./scripts/setup.sh</code></pre>
+	<p>
+		This matters more than it looks. Every write the pipeline makes is checked by a
+		<code>PostToolUse</code> hook that shells out to the validator, and a failed check
+		blocks the agent. If the virtual environment is missing, the hook falls back to
+		<code>python3</code> — and if that has no PyYAML, validation silently degrades.
+	</p>
+
+	<h2>3. Generate a course</h2>
+	<p>
+		Open the Copilot chat panel and invoke the <code>/new-course</code> prompt with a
+		brief that names both the topic and the audience:
+	</p>
+	<pre><code>/new-course a two-hour introduction to Docker for backend developers who have never used containers</code></pre>
+	<p>
+		Run this from a <strong>top-level chat session</strong>. The orchestrator needs to
+		delegate to the stage agents, and an orchestrator invoked as a subagent has no
+		delegation tool available to it.
+	</p>
+	<p>
+		If the brief leaves gaps, the orchestrator asks for everything it is missing in one
+		batch rather than interrogating you stage by stage: what the learner should be able
+		to do afterwards, their experience level, the total time available and session
+		length, and any constraints on tooling or environment.
+	</p>
+
+	<h2>4. The two approval gates</h2>
+	<p>
+		The run is not fully autonomous. It stops twice and waits for you.
+	</p>
+	<p>
+		<strong>After the assessment stage</strong>, once <code>audience.yaml</code>,
+		<code>curriculum.yaml</code>, <code>outcomes.yaml</code> and
+		<code>assessment.yaml</code> exist, it reports the module sequence, the time budget,
+		the outcome count, and how each outcome will be assessed. This is the cheapest point
+		to change your mind — nothing has been written yet.
+	</p>
+	<p>
+		<strong>After every lesson plan is written</strong>, it reports the section shape and
+		terminology budget per module and confirms each plan carries a continuity block.
+		Approving here dispatches the wave: lesson prose, exercises, quizzes, and the capstone
+		all generate in parallel.
+	</p>
+
+	<h2>5. What lands on disk</h2>
+	<p>
+		Everything is plain YAML and Markdown under <code>courses/&lt;slug&gt;/</code>, so a
+		course is diffable and reviewable like any other source tree:
+	</p>
+	<pre><code>courses/intro-to-containers/
+├── course.yaml            manifest — the index of truth
+├── audience.yaml          learner profile
+├── curriculum.yaml        modules, sequencing, pacing, load
+├── outcomes.yaml          outcomes per lesson, with Bloom level
+├── assessment.yaml        diagnostic, formative, summative evidence
+├── project.yaml           capstone brief, milestones, rubric
+├── glossary.yaml          terms and the lesson that introduces each
+├── .state/run-log.md      append-only record of the run
+└── modules/
+    └── m01-container-foundations/
+        ├── l01-what-a-container-is.md
+        ├── l01-what-a-container-is.plan.yaml
+        ├── l01-what-a-container-is.exercises.yaml
+        └── l01-what-a-container-is.quiz.yaml</code></pre>
+	<p>
+		Each lesson produces exactly four files. Treat all of it as build output: regenerate
+		rather than hand-edit, because a manual change is overwritten the next time that
+		lesson is regenerated and will not match the plan it came from. Fix the artefact
+		upstream of the problem and re-run.
+	</p>
+
+	<h2>6. Read it in the viewer</h2>
+	<p>
+		The viewer is a separate Astro app that reads <code>courses/</code> directly. It needs
+		no configuration — the courses directory is resolved relative to its own config file.
+	</p>
+	<pre><code>cd web
+npm install
+npm run dev</code></pre>
+	<p>
+		A new course appears without a rebuild while the dev server is running. Note that
+		<code>assessment.yaml</code> and the <code>*.plan.yaml</code> files are deliberately
+		not rendered — those are instructor- and agent-facing, not learner-facing.
+	</p>
+
+	<h2>7. Checking a course by hand</h2>
+	<p>
+		The hook runs the validator automatically, but you can run it yourself at any time:
+	</p>
+	<pre><code>.venv/bin/python .github/skills/course-state/scripts/validate.py
+.venv/bin/python .github/skills/course-state/scripts/validate.py --strict</code></pre>
+	<p>
+		A <code>FAIL</code> blocks. A <code>WARN</code> marks a state that is legitimate
+		midway through a write procedure but wrong once the run stops — finishing the
+		procedure clears it. <code>--strict</code> promotes warnings to failures, which is
+		what you want in CI or after a run you believe is complete.
+	</p>
+	<p>
+		When something fails, fix the cause rather than the symptom. Two numbers that
+		disagree usually mean one of them is wrong, not that both need forcing into line.
+	</p>
+</Layout>

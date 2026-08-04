@@ -1,0 +1,295 @@
+schema_version: 1
+
+lesson: m01-l02
+
+items:
+  - id: m01-l02-q1
+    assesses: m01-l02-o1
+    bloom: remember
+    kind: multiple_choice
+    prompt: |-
+      You run this and it succeeds.
+
+      ```
+      $ curl -v --http1.1 https://example.com/status
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      > GET /status HTTP/1.1
+      ```
+
+      Which pair of values is the endpoint the connection was opened to?
+    options:
+      - text: >-
+          The hostname `example.com` and port 443.
+        correct: false
+        why_wrong: >-
+          The hostname is the name that was looked up, not the thing a connection is opened
+          to. curl prints it on that line as a label so you can tell which host the address
+          belongs to, and by the time the connection is opened the name has already been
+          replaced by an address.
+      - text: >-
+          The IP address `93.184.216.34` and port 443.
+        correct: true
+      - text: >-
+          The IP address `93.184.216.34` and port 80.
+        correct: false
+        why_wrong: >-
+          80 is the port an `http` URL implies, and this URL is `https`. Both lines in front
+          of you say 443. Reading the port off habit rather than off the line is what makes
+          this one easy to pick, and the same habit will misread every non-default port you
+          ever meet.
+      - text: >-
+          The hostname `example.com` and the path `/status`.
+        correct: false
+        why_wrong: >-
+          The path belongs to the request, which has not been sent yet — it appears one line
+          later, after the `>`. A connection is opened to an address and a port, and a path
+          names nothing on the network at all.
+
+  - id: m01-l02-q2
+    assesses: m01-l02-o1
+    bloom: remember
+    kind: short_answer
+    prompt: |-
+      Here is the same command and the line curl printed when it connected.
+
+      ```
+      $ curl -v --http1.1 https://example.com/status
+      * Connected to example.com (93.184.216.34) port 443
+      ```
+
+      That line names two values. For each one, say where it reached the connection from —
+      what you typed, or somewhere else — and name the something else where it applies.
+    success_criteria: >-
+      Traces `93.184.216.34` back to the hostname written in the URL, resolved into an IP
+      address before the connection was opened. Names 443 as the port, and traces it to the
+      `https` scheme rather than to anything written in the URL. An answer stating that the
+      URL contained the port, or that the port was typed, does not meet this.
+
+  - id: m01-l02-q3
+    assesses: m01-l02-o2
+    bloom: analyze
+    kind: multiple_choice
+    prompt: |-
+      One command, two URLs on the same host.
+
+      ```
+      $ curl -v --http1.1 https://example.com/one https://example.com/two
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      > GET /one HTTP/1.1
+      > Host: example.com
+      < HTTP/1.1 200 OK
+      * Connection #0 to host example.com left intact
+      * Re-using existing connection with host example.com
+      > GET /two HTTP/1.1
+      > Host: example.com
+      < HTTP/1.1 200 OK
+      ```
+
+      How many connections were opened over the whole run?
+    options:
+      - text: >-
+          Two — one for each request, each opened as its request was sent.
+        correct: false
+        why_wrong: >-
+          This counts the requests and calls the answer a count of connections. The two
+          numbers move independently, and this transcript shows it: only one line reports
+          connecting, and the second request is preceded by curl saying it re-used the
+          connection it already had.
+      - text: >-
+          One, opened at the moment curl wrote `> GET /one HTTP/1.1`.
+        correct: false
+        why_wrong: >-
+          The count is right and the cause is not. Writing a request line does not open
+          anything — `* Connected to` is printed before any `>` line in this transcript, so
+          the connection was already finished by the time the first request existed.
+      - text: >-
+          One. Both requests travelled over a single TCP connection that was opened before
+          either request line was written.
+        correct: true
+      - text: >-
+          Two — the first request had nothing to re-use, and the second request needed a
+          connection of its own.
+        correct: false
+        why_wrong: >-
+          Nothing about a second request requires a second connection. One connection can
+          carry several requests in sequence, and the `Re-using existing connection` line is
+          curl reporting that this is what happened here.
+
+  - id: m01-l02-q4
+    assesses: m01-l02-o2
+    bloom: analyze
+    kind: short_answer
+    prompt: |-
+      The run below was killed at the point marked, before another line could be printed.
+
+      ```
+      $ curl -v --http1.1 https://example.com/one https://example.com/two
+      *   Trying 93.184.216.34:443...
+      * Connected to example.com (93.184.216.34) port 443
+      ^C   <- killed here
+      ```
+
+      Had the server seen a request? Answer yes or no, and name what in the transcript is
+      your evidence.
+    success_criteria: >-
+      Answers that no request reached the server. Cites the absence of any sent line — any
+      line beginning `>` — before the point the run stopped, rather than citing something
+      present on screen. States that the TCP connection was already complete at that point,
+      and that a complete connection carries no request until one is written over it. An
+      answer reading the `Connected to` line as evidence that a request was sent, or one
+      whose evidence is that no response came back, does not meet this.
+
+  - id: m01-l02-q5
+    assesses: m01-l02-o3
+    bloom: apply
+    kind: multiple_choice
+    prompt: |-
+      A slow transfer is running in another shell. It reported this when it connected.
+
+      ```
+      * Connected to example.com (93.184.216.34) port 443
+      ```
+
+      In a second shell you run `ss -tn` and get this.
+
+      ```
+      State   Recv-Q  Send-Q     Local Address:Port      Peer Address:Port
+      ESTAB   0       0          192.168.1.24:41288      93.184.216.34:80
+      ESTAB   0       0          192.168.1.24:52310      198.51.100.7:443
+      ESTAB   0       0          192.168.1.24:44902      93.184.216.34:443
+      ESTAB   0       0          192.168.1.24:39114      203.0.113.61:443
+      ```
+
+      Which row is the socket your transfer holds, and on what evidence?
+    options:
+      - text: >-
+          The row with peer `93.184.216.34:80`, because the address is the one curl named.
+        correct: false
+        why_wrong: >-
+          Half of the remote endpoint matches and half does not. A connection is opened to an
+          address and a port together, so both halves have to match — this row belongs to
+          something else talking to the same host on a different port, which is exactly the
+          case that catches people who match on address alone.
+      - text: >-
+          The row with peer `198.51.100.7:443`, because the port is the one curl named.
+        correct: false
+        why_wrong: >-
+          Every HTTPS connection this machine holds has 443 as its remote port, so the port
+          on its own separates nothing. The address is the other half, and here it is a
+          different host entirely.
+      - text: >-
+          The bottom row, because it is the most recently established and your transfer is
+          the newest thing you started.
+        correct: false
+        why_wrong: >-
+          `ss` does not order its rows by age, so position in the output carries no
+          information about which program opened which socket. Picking by position will
+          sometimes be right, and you will never find out on the occasions it is not.
+      - text: >-
+          The row with peer `93.184.216.34:443` and local endpoint `192.168.1.24:44902`,
+          because both halves of the remote endpoint match what curl reported.
+        correct: true
+
+  - id: m01-l02-q6
+    assesses: m01-l02-o3
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      Your transfer is still running and you have found its row.
+
+      ```
+      ESTAB   0       0          192.168.1.24:44902      93.184.216.34:443
+      ```
+
+      A colleague looks over your shoulder and asks which request that row is for. Answer
+      them, and say what in the row supports your answer.
+    success_criteria: >-
+      States that the row does not say, because no column of it names a request. Identifies
+      what the row does report — the local endpoint, the peer endpoint, the state — and says
+      that all of it describes the socket, the client's end of the TCP connection, rather
+      than anything travelling over it. Credit is also given for noting that several requests
+      could travel over this one socket in sequence. An answer naming a particular request,
+      or treating the row as belonging to one request, does not meet this.
+
+  - id: m01-l02-q7
+    assesses: m01-l02-o4
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      Two runs, both stopped while the connection was being opened.
+
+      Run A:
+
+      ```
+      $ curl -v --http1.1 http://203.0.113.61:8080/status
+      *   Trying 203.0.113.61:8080...
+      * connect to 203.0.113.61 port 8080 failed: Connection refused
+      curl: (7) Failed to connect to 203.0.113.61 port 8080 after 3 ms: Connection refused
+      ```
+
+      Run B:
+
+      ```
+      $ curl -v --http1.1 http://198.51.100.7:8080/status
+      *   Trying 198.51.100.7:8080...
+      curl: (28) Failed to connect to 198.51.100.7 port 8080 after 30001 ms: Connection timed out
+      ```
+
+      Did the far end answer the same way in both?
+    options:
+      - text: >-
+          No. In A something at that address answered immediately to say nothing was
+          listening on that port. In B nothing answered at all, and curl stopped waiting
+          after 30 seconds.
+        correct: true
+      - text: >-
+          No. A means nothing is listening on that port, and B means the request was sent but
+          no response ever came back.
+        correct: false
+        why_wrong: >-
+          The first half is right and the second describes something that did not happen. No
+          request was sent in either run: both stopped while the connection was still being
+          opened, and neither transcript contains a single line beginning `>`.
+      - text: >-
+          Yes. Both are the same failure, and the only difference is how long curl waited
+          before reporting it.
+        correct: false
+        why_wrong: >-
+          The timing is the visible difference, not the actual one. A refusal is an answer —
+          something is reachable there and told you nothing is listening on that port. A
+          timeout is the absence of any answer at all. Collapsing the two throws away the
+          only thing that separates them.
+      - text: >-
+          Yes. In both cases the server is down.
+        correct: false
+        why_wrong: >-
+          A refusal is evidence against this: something at that address was reachable and
+          replied, quickly. And a timeout does not establish it either, since no answer came
+          back to tell you anything about the far end — which is a different situation from
+          being told something.
+
+  - id: m01-l02-q8
+    assesses: m01-l02-o4
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      This run failed.
+
+      ```
+      $ curl -v --http1.1 http://203.0.113.61:8080/status
+      *   Trying 203.0.113.61:8080...
+      * connect to 203.0.113.61 port 8080 failed: Connection refused
+      curl: (7) Failed to connect to 203.0.113.61 port 8080 after 3 ms: Connection refused
+      ```
+
+      Say what curl has told you it was doing, and name two things a successful run of the
+      same command would have printed that are absent here.
+    success_criteria: >-
+      Names the address `203.0.113.61` and the port 8080 as what curl reported trying to
+      connect to. Names at least two absent things from: any line beginning `>`, which would
+      be a request curl sent; any line beginning `<`, which would be a response; a status
+      code; a response body. States that no TCP connection was established, so nothing that
+      depends on one ran. An answer naming only the missing response, without noticing that
+      no request was sent either, does not meet this.

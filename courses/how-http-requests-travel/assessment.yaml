@@ -1,0 +1,487 @@
+schema_version: 1
+
+# Every stimulus in this file is supplied with the item. The course has no server of its
+# own and a public endpoint's behaviour drifts, so an item that depends on a live lookup
+# fails for reasons that teach nothing. The three `apply` items are the exception: they
+# require the tool to be run, and each carries a captured fallback so a dead network
+# degrades the item rather than voiding it.
+
+diagnostic:
+  items:
+    - id: dg1
+      probes: misconception
+      target: >-
+        A hostname maps to one fixed IP address, so a lookup is a dictionary lookup that
+        everyone gets the same answer from
+      prompt: >-
+        An engineer in another office runs the same lookup for `example.com` that you do,
+        a minute after you, and gets a different address back. One of you is looking at the
+        wrong information. Which one, and how would you establish it?
+      reveals: >-
+        The prompt asserts that one answer must be wrong. A learner holding this belief
+        accepts the premise and picks a winner, usually blaming a stale cache. If most of
+        the cohort picks a winner rather than rejecting the premise, `m01-l01` cannot open
+        on `dig` output — it has to spend its motivation section establishing that an
+        answer is a set that varies before any output means anything.
+    - id: dg2
+      probes: misconception
+      target: >-
+        Sending the request is what opens the connection, and a new one is opened for every
+        request
+      prompt: >-
+        You run two `curl` requests to the same host, one immediately after the other. How
+        many TCP connections were opened, and what caused each one to be opened?
+      reveals: >-
+        An answer of two, with the sending of each request named as the cause, is this
+        belief stated confidently. It is the belief `m01-l02-o2` was resolved upward to
+        catch, so a cohort that holds it confirms the analyze levelling on that outcome was
+        right and that the two-request transcript has to be in the lesson, not only in its
+        assessment.
+    - id: dg3
+      probes: misconception
+      target: >-
+        A padlock, or a request that succeeds over HTTPS, means the server is trustworthy
+      prompt: >-
+        A request to a site you have never used before completes over HTTPS with no
+        certificate warning of any kind. What has that told you about the organisation
+        operating that server?
+      reveals: >-
+        Any answer that names the organisation as legitimate, verified, or safe to send
+        data to shows the belief intact. A cohort that holds it needs `m01-l03` to separate
+        the two claims before it shows any `openssl s_client` output, because the output
+        otherwise reads as corroboration.
+    - id: dg4
+      probes: misconception
+      target: >-
+        HTTPS hides everything about the request, so an observer cannot tell where it went
+      prompt: >-
+        You make an HTTPS request over a network you do not control. Someone is watching
+        the traffic on that network. List everything they can still determine about the
+        request.
+      reveals: >-
+        A short list, or "nothing beyond the fact that traffic happened", shows the belief.
+        A cohort answering that way makes `m01-l03-o3` the load-bearing outcome of that
+        lesson rather than a supporting one, and the sorting exercise needs the destination
+        address and SNI placed explicitly rather than mentioned.
+    - id: dg5
+      probes: misconception
+      target: >-
+        The output of `curl -v` is the traffic on the wire
+      prompt: >-
+        Verbose `curl` output prints lines beginning `*`, lines beginning `>`, and lines
+        beginning `<`. Where did each of those three kinds of line come from, and which of
+        them are bytes that crossed the network?
+      reveals: >-
+        An answer treating all three as network traffic is the belief, and it is the one
+        that has to fall first: every observation in the course is made through this output.
+        A cohort holding it means `m01-l01` cannot treat the prefixes as a notation to be
+        introduced in passing, and it raises the stakes on the second pass in `m02-l01`,
+        where `>` and `<` stop being direction labels and become curl's own parse.
+    - id: dg6
+      probes: prerequisite
+      target: >-
+        Can issue a request with `curl` and read the status code that comes back
+      prompt: >-
+        Here are the first six lines of a response as `curl` printed them. Point to the
+        status code and read out its value.
+      reveals: >-
+        This probes recognition only, which is what the profile assumes. A cohort that
+        cannot locate the code has no floor under `m02-l01-o3`, and that lesson — already
+        the tightest in the course — would have to teach recognition before it can teach
+        what a code asserts. Report it rather than absorbing it.
+    - id: dg7
+      probes: prerequisite
+      target: >-
+        Knows that a request has a method, a URL, headers, and sometimes a body
+      prompt: >-
+        Given the `curl` command below, name the parts of the request it will send, and say
+        which of those parts you wrote and which curl will supply on your behalf.
+      reveals: >-
+        The profile assumes the parts are already known and `m02-l01` teaches only where
+        they sit and what ends them. A cohort that cannot name method, URL, headers and
+        body means that lesson has to teach the parts as well as their positions, which its
+        sitting cannot carry — the trade-off would have to be reopened with the user rather
+        than absorbed by the planner.
+
+formative:
+  # --- m01-l01 --------------------------------------------------------------
+  - id: m01-l01-a1
+    assesses: m01-l01-o1
+    bloom: remember
+    kind: question
+    prompt: >-
+      The transcript below is a successful request with every line's prefix intact. Against
+      each line, write whether it is curl commenting on its own state, a line curl sent, or
+      a line curl received. Then, with the transcript covered, write out which prefix
+      character goes with each of the three.
+    success_criteria: >-
+      Every line is marked, with `*` lines assigned to curl's own commentary, `>` lines to
+      what curl sent and `<` lines to what curl received, and no line left unassigned. The
+      three prefix-to-category pairings are then reproduced without the transcript in view.
+  - id: m01-l01-a2
+    assesses: m01-l01-o2
+    bloom: understand
+    kind: question
+    prompt: >-
+      The HTTPS request below completed in about 300 milliseconds and printed the twelve
+      lines shown. Name two things that certainly happened inside those 300 milliseconds
+      and appear nowhere in this output, and say what a reader is looking at when they read
+      a line beginning `*`.
+    success_criteria: >-
+      Names at least two of: the TCP handshake, the TLS records exchanged during the
+      handshake, the query sent to the resolver and its reply — as events that occurred and
+      are not printed. States that a `*` line is curl reporting its own state or its own
+      decision, not bytes it received from the far end.
+  - id: m01-l01-a3
+    assesses: m01-l01-o3
+    bloom: apply
+    kind: task
+    prompt: >-
+      Pick a public hostname and use `dig` to obtain the address records a resolver returns
+      for it. From your own output, point to the string that is the name you asked about,
+      the strings that are the addresses that came back, and state how many addresses there
+      are. If no resolver is reachable, do the same three things with the captured `dig`
+      output supplied with this item, and say so.
+    success_criteria: >-
+      Runs `dig` and identifies, in the output, the queried name, each address record
+      returned, and a count of them that matches the output. Points at specific strings
+      rather than describing the output in general terms. A response worked from the
+      supplied capture is complete only if it says that is what happened.
+  - id: m01-l01-a4
+    assesses: m01-l01-o4
+    bloom: understand
+    kind: question
+    prompt: >-
+      Two engineers ran `dig` for the same hostname within a minute of each other. Both
+      answers are below and they do not agree. Explain how both can be correct, and name
+      two things that could have produced the difference.
+    success_criteria: >-
+      States that neither answer is wrong and that the hostname has no single correct
+      address. Names at least two of: the two clients used different resolvers; the
+      resolvers answered from different locations; a record expired between the two lookups
+      and was fetched again. An answer that ranks one lookup as fresher or more authoritative
+      than the other does not meet this.
+  - id: m01-l01-a5
+    assesses: m01-l01-o5
+    bloom: remember
+    kind: question
+    prompt: >-
+      The transcript below stops after four lines. Point to the line that shows the
+      hostname never resolved, and say why nothing about a connection appears beneath it.
+    success_criteria: >-
+      Identifies the resolution-failure line curl printed. States that curl had no address
+      to open a connection to, so no connection was attempted and no later stage ran. An
+      answer attributing the stop to the server being down does not meet this.
+
+  # --- m01-l02 --------------------------------------------------------------
+  - id: m01-l02-a1
+    assesses: m01-l02-o1
+    bloom: remember
+    kind: question
+    prompt: >-
+      From the transcript below, read out the address and the port the connection was
+      opened to. Then say, for each of the two, where it came from — the command you typed,
+      or somewhere else.
+    success_criteria: >-
+      Reads both the address and the port off the connection line. Traces the address to
+      the hostname the URL supplied, resolved into an address; traces the port to the
+      scheme rather than to anything written in the URL. Naming the port as something the
+      URL contained does not meet this.
+  - id: m01-l02-a2
+    assesses: m01-l02-o2
+    bloom: analyze
+    kind: prediction
+    prompt: >-
+      The single transcript below covers two sequential requests to one host. Mark the
+      point where the connection was established, and the point where each request began.
+      State how many connections were opened over the whole run. Then predict: had the run
+      stopped between your first two marks, would the server have seen a request at all —
+      and what in the transcript is your evidence either way?
+    success_criteria: >-
+      Counts one connection, not two, and marks it at the single connection line preceding
+      both request blocks. Marks the start of each request at its own request line. Predicts
+      that no request would have reached the server, and cites the absence of any sent line
+      before that point as the evidence. An answer of two connections, or one that treats
+      the first request line as the thing that opened the connection, does not meet this.
+  - id: m01-l02-a3
+    assesses: m01-l02-o3
+    bloom: apply
+    kind: task
+    prompt: >-
+      With a slow transfer running in another shell, use `ss` to find the socket your client
+      holds for it. Name that row's local endpoint, its remote endpoint, and its state, and
+      say which part of the row told you it was yours rather than some other program's. If
+      you cannot keep a transfer open long enough, do the same with the captured `ss` output
+      supplied with this item, and say so.
+    success_criteria: >-
+      Produces a single row and names its local address and port, its remote address and
+      port, and its state. Identifies the row by its remote endpoint matching the address
+      and port the transfer was made to, rather than by position in the output.
+  - id: m01-l02-a4
+    assesses: m01-l02-o4
+    bloom: understand
+    kind: question
+    prompt: >-
+      Two transcripts are below. Each one stops while the connection was being opened.
+      For each, describe what curl has told you it was doing, and what a successful run
+      would have shown that is absent here. Then say whether the far end gave the same
+      answer in both cases.
+    success_criteria: >-
+      Names, for each, the address and port curl reported trying, and notes that no sent
+      request and no response appear. Distinguishes the two far-end answers: one is a
+      refusal, an immediate reply that nothing is listening there; the other is a timeout,
+      where no reply came at all. Treating the two as one kind of failure does not meet this.
+
+  # --- m01-l03 --------------------------------------------------------------
+  - id: m01-l03-a1
+    assesses: m01-l03-o1
+    bloom: apply
+    kind: task
+    prompt: >-
+      Use `openssl s_client` to retrieve the certificate a named public HTTPS endpoint
+      presents. In the output it prints, locate the name the certificate was issued for and
+      the authority that issued it, and quote the line each was read from. If the endpoint
+      is unreachable, do the same with the captured output supplied with this item, and say
+      so.
+    success_criteria: >-
+      Runs the command against the named endpoint and quotes the specific lines carrying the
+      subject name and the issuer. Distinguishes the two rather than reporting one name for
+      both.
+  - id: m01-l03-a2
+    assesses: m01-l03-o2
+    bloom: analyze
+    kind: comparison
+    prompt: >-
+      A colleague writes: the request went through over HTTPS with no warning, so this
+      service is safe to send our customer records to. Split that conclusion into the part
+      certificate validation supports and the part it does not, and say what each part rests
+      on.
+    success_criteria: >-
+      Puts on the supported side only that the peer holds the private key for a name a
+      trusted authority vouched for, and rests it on the validation the client performed.
+      Puts on the unsupported side who operates the server and whether what it returns is
+      correct or safe, and states that validation offers no evidence for either. Accepting
+      the colleague's conclusion, or rejecting it without separating the two parts, does not
+      meet this.
+  - id: m01-l03-a3
+    assesses: m01-l03-o3
+    bloom: understand
+    kind: question
+    prompt: >-
+      The HTTPS request below carries a hostname, a path, a query string, several headers
+      and a body. Sort each of those parts into what an observer on the path can read and
+      what they cannot. Then place the destination address and the hostname the client sent
+      in SNI on whichever side each belongs.
+    success_criteria: >-
+      Places the request line including the path and query string, the headers and the body
+      on the encrypted side. Places the destination address and port, and the hostname in
+      SNI, on the visible side. Credit is also given for naming the size and timing of the
+      exchange as visible. Placing SNI or the destination address on the encrypted side does
+      not meet this.
+  - id: m01-l03-a4
+    assesses: m01-l03-o4
+    bloom: understand
+    kind: question
+    prompt: >-
+      The transcript below stops during the TLS handshake. Describe what curl reports about
+      the failure, and state what this transcript already establishes about what happened
+      before that point.
+    success_criteria: >-
+      Reports what curl printed about the handshake failure in the learner's own words.
+      States that the handshake could only have started because a connection to the address
+      and port had already been established, so resolution and connection both completed.
+      An answer that treats the host as unreachable does not meet this.
+
+  # --- m02-l01 --------------------------------------------------------------
+  # `m02-l01-o1` is a fit-driven merge of two ideas: where the parts of a message sit, and
+  # what tells the receiver the body has ended. Two items, one per half, so the merge does
+  # not let either go untested.
+  - id: m02-l01-a1
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: question
+    prompt: >-
+      Two response transcripts are below. In each one, mark where the start line ends and
+      where the header block ends, and say what you read to place each mark.
+    success_criteria: >-
+      In both transcripts, places the end of the start line at the break after the status
+      line, and the end of the header block at the empty line that follows the last header.
+      Names the empty line, rather than the appearance of body text, as what marks the end
+      of the headers.
+  - id: m02-l01-a2
+    assesses: m02-l01-o1
+    bloom: understand
+    kind: question
+    prompt: >-
+      In the same two transcripts, mark where the body ends. For each, say what told the
+      receiver that was the end, and what that implies about what the sender knew when it
+      began writing.
+    success_criteria: >-
+      In the first, names the `Content-Length` header and matches its value to the body that
+      follows. In the second, names chunked transfer encoding and identifies the zero-length
+      chunk as the terminator. States that the first sender knew the length before it began
+      sending and the second did not. Marking both bodies as ending where the transcript
+      ends does not meet this.
+  - id: m02-l01-a3
+    assesses: m02-l01-o2
+    bloom: understand
+    kind: question
+    prompt: >-
+      Sort every header in the sent and received blocks below into two groups: the client
+      asserting something about itself, and the server describing the response it is
+      returning. Then choose three of them and say what their sender is asserting by
+      including them at all.
+    success_criteria: >-
+      Every header is placed in one of the two groups, with the sent block's headers on the
+      client side and the received block's on the server side. For three headers, states the
+      assertion rather than restating the name — for instance that `Host` names which site
+      at that address the request is for, that `Accept` states what the client is willing to
+      receive, that `Content-Type` states how the returned bytes are to be read. Restating
+      a header's name as its meaning does not meet this.
+  - id: m02-l01-a4
+    assesses: m02-l01-o3
+    bloom: understand
+    kind: question
+    prompt: >-
+      Three responses are below, all carrying codes you already recognise on sight. For each
+      one, state what the server is asserting about the request it received, and what, if
+      anything, it is asking the client to do next.
+    success_criteria: >-
+      For each response, states the claim rather than the code's name: that the resource is
+      addressed elsewhere and the request should be reissued at the location given; that the
+      server has nothing at the path asked for and is asking nothing further; that the server
+      is presently unable to serve the request and a later attempt may succeed. Naming or
+      paraphrasing the code — "it is a not-found" — does not meet this, because recognising
+      the code is what the learner already had.
+  - id: m02-l01-a5
+    assesses: m02-l01-o4
+    bloom: analyze
+    kind: task
+    prompt: >-
+      Below is one complete verbose transcript of a successful HTTPS request. Divide it into
+      four stretches, one per stage, marking where each stage begins and ends. For each
+      stage, name what it produced, and name what the stage after it could not have started
+      without.
+    success_criteria: >-
+      Assigns every line of the transcript to resolution, connection, TLS handshake or the
+      HTTP exchange, with the boundaries at the lines where each stage's first and last
+      evidence appears. Names each hand-off: resolution produced an address the connection
+      needed; the connection produced a path to the peer the handshake needed; the handshake
+      produced an encrypted channel the exchange needed. A stage-by-stage summary that names
+      no hand-off does not meet this — the hand-offs are what makes it a trace rather than a
+      list.
+  - id: m02-l01-a6
+    assesses: m02-l01-o5
+    bloom: analyze
+    kind: comparison
+    prompt: >-
+      Two runs are below and neither returned what was wanted. One stopped before any HTTP
+      message was exchanged; the other came back with a status code. For each, name the
+      stage that produced the outcome and quote the line you read that off. For the one
+      carrying a status code, say what the arrival of that code establishes about the stages
+      before it, and whether the code on its own identifies the stage that produced the
+      outcome.
+    success_criteria: >-
+      Names a stage for each run and quotes a specific line as the evidence — for the
+      transport failure, the last line curl printed before it stopped. States that the status
+      code does not identify the stage that produced the outcome, and that its arrival is
+      itself evidence that resolution, connection and the handshake all completed. Attributing
+      the status-code run to the server being down, without that reasoning, does not meet this.
+
+checkpoints:
+  # m01's checkpoint deliberately stops short of cross-stage failure attribution. Each
+  # lesson in this module closes on its own stage's failure signature and no lesson in it
+  # discriminates between stages, so an item demanding attribution would be pitched above
+  # every outcome it could claim to assess. That work is `m02-l01-o5` and belongs after it.
+  - id: cp-m01
+    after: m01
+    assesses:
+      - m01-l01-o4
+      - m01-l02-o1
+      - m01-l02-o2
+      - m01-l03-o2
+      - m01-l03-o3
+    prompt: >-
+      Two transcripts are supplied. Both are the same successful HTTPS command, one run from
+      your machine and one run ten minutes later from a machine in another country, and the
+      two runs reached different addresses. Working across both, answer four things. First,
+      name the address and the port each run connected to, and say where each of the four
+      values came from. Second, say whether either run reached the wrong server. Third: the
+      second run's certificate validated with no warning, so state what that establishes
+      about the machine at that address and what it leaves entirely open. Fourth, name what
+      someone watching the second run on the path could determine about it without breaking
+      any encryption.
+    success_criteria: >-
+      Reads both addresses and both ports off the connection lines, traces each address to
+      a resolution of the hostname in the URL and each port to the scheme. States that
+      neither run reached a wrong server, and gives a cause for the divergence — different
+      resolver, different location, or a record that expired between the runs. Separates
+      what validation supports, that the peer holds the key for the name vouched for, from
+      what it leaves open, who operates that machine and whether its response is sound —
+      and does not treat the second run's success as a reason to trust it more than the
+      first. Names the destination address and port and the hostname in SNI as visible on
+      the path, and keeps the path, query string, headers and body off that list. An answer
+      built from one transcript alone cannot satisfy the second or third part.
+  # m02 has a single lesson, so a checkpoint cannot combine two of them. It is instead the
+  # first item that runs the framing material and the end-to-end read against one artefact,
+  # and it is deliberately kept to a transport-clean run: the four-way discrimination is
+  # the summative's, not this one's, so the two are not the same item reworded.
+  - id: cp-m02
+    after: m02
+    assesses:
+      - m02-l01-o1
+      - m02-l01-o3
+      - m02-l01-o4
+      - m02-l01-o5
+    prompt: >-
+      One complete verbose transcript is supplied. Every stage of it ran, and the response
+      that came back was not the one the caller wanted. Read it from the top and produce
+      four things. First, the four stages marked on the transcript, each with what it handed
+      the stage after it. Second, the end of the response's header block and the end of its
+      body, with what delimited the body in this case. Third, what the server is asserting
+      by the code it returned, and what it is asking of the client next. Fourth, a statement
+      of which stage produced this outcome, with the evidence you used — and say what the
+      transcript rules out.
+    success_criteria: >-
+      Marks all four stages with the hand-off between each named, not merely labelled.
+      Places the end of the header block at the empty line and the end of the body at the
+      point its stated delimiter allows, and names that delimiter. States the server's claim
+      for the returned code rather than the code's name, and what it asks of the client.
+      Attributes the outcome to the HTTP exchange, and rules out resolution, connection and
+      the handshake on the grounds that a status code could not have arrived unless all
+      three had completed. An answer that attributes the outcome to the status code without
+      naming a stage does not meet this.
+
+summative:
+  id: sm
+  assesses:
+    - m01-l01-o5
+    - m01-l02-o4
+    - m01-l03-o4
+    - m02-l01-o4
+    - m02-l01-o5
+  prompt: >-
+    Five verbose transcripts are supplied. One is a request that succeeded end to end. The
+    other four each stopped, or came back wrong, for a different reason, and they are in no
+    particular order. Produce two things. For the successful run, a trace: the four stages
+    marked on the transcript, and for each stage what it produced that the stage after it
+    could not have proceeded without. For each of the four that went wrong, the stage that
+    produced the outcome, and the specific line you read that off — including, where the
+    line you are relying on is an absence, what should have been there and is not. One of
+    the four came back carrying a status code: for that one, state separately what the
+    arrival of the code establishes about the run, and what it does not.
+  success_criteria: >-
+    The trace assigns every line of the successful transcript to one of resolution,
+    connection, TLS handshake or the HTTP exchange, and names all three hand-offs between
+    them — an address for the connection, a connection for the handshake, an encrypted
+    channel for the exchange. Each of the four failures is attributed to a different stage,
+    with no stage used twice, and each attribution quotes a line or names a specific missing
+    line rather than describing the failure in general. The resolution failure is read off
+    the resolution error and the absence of any connection line; the connection failure off
+    an address curl reported trying with no request sent; the handshake failure off curl's
+    handshake error, with the connection acknowledged as having already succeeded. For the
+    status-code run, the response states that the code establishes that resolution,
+    connection and the handshake all completed, and that it does not by itself identify
+    which stage produced the outcome — the stage is named from the fact that an HTTP message
+    was exchanged at all. A response that attributes two failures to the same stage, or that
+    names stages without citing evidence, does not meet this.

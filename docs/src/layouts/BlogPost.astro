@@ -1,0 +1,115 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import MermaidDiagrams from '../components/MermaidDiagrams.astro';
+
+type Props = CollectionEntry<'blog'>['data'] & {
+	/* Standalone pages (About, Getting Started) centre their title band.
+	   Dated articles keep it left-aligned, so the header lines up with the
+	   prose that follows it. */
+	centred?: boolean;
+};
+
+const { title, description, pubDate, updatedDate, centred = false } = Astro.props;
+---
+
+<html lang="en">
+	<head>
+		<BaseHead title={title} description={description} />
+		<style>
+			/* The title band runs full-bleed, so the page opts out of the reading
+			   measure on <main> and reapplies it to the prose and the band inner. */
+			main.post {
+				max-width: none;
+				padding: 0;
+			}
+
+			/* Always dark, so it reads as a continuation of the header. These are
+			   the dark-scheme values of our own tokens, hardcoded because the band
+			   stays dark even when the rest of the page is in light mode. */
+			.post-hero {
+				background: linear-gradient(135deg, #0d1117 0%, #16305c 60%, #1f5fbf 100%);
+				padding: 3.25rem 1rem 2.75rem;
+			}
+			.post-hero__inner {
+				max-width: var(--measure);
+				margin: 0 auto;
+			}
+			.post-hero__date {
+				margin: 0 0 0.6rem;
+				color: #9fb2cc;
+				font-size: 0.85rem;
+			}
+			.post-hero__title {
+				margin: 0;
+				color: #ffffff;
+				font-size: 2.5rem;
+				font-weight: 800;
+				letter-spacing: -0.02em;
+				line-height: 1.15;
+			}
+			.post-hero__lede {
+				margin: 0.9rem 0 0;
+				color: #c9d9f2;
+				font-size: 1.08rem;
+				max-width: 62ch;
+			}
+			.post-hero--centred {
+				text-align: center;
+			}
+			.post-hero--centred .post-hero__lede {
+				margin-inline: auto;
+			}
+			.last-updated-on {
+				font-style: italic;
+			}
+
+			.prose {
+				max-width: var(--measure);
+				margin: 0 auto;
+				padding: 2.5rem 1rem 4rem;
+			}
+			.prose :global(h2) {
+				margin-top: 2.25rem;
+			}
+
+			@media (max-width: 720px) {
+				.post-hero__title {
+					font-size: 1.9rem;
+				}
+			}
+		</style>
+	</head>
+
+	<body>
+		<Header />
+		<main class="post">
+			<section class:list={['post-hero', { 'post-hero--centred': centred }]}>
+				<div class="post-hero__inner">
+					<p class="post-hero__date">
+						<FormattedDate date={pubDate} />
+						{
+							updatedDate && (
+								<span class="last-updated-on">
+									{' '}· Last updated on <FormattedDate date={updatedDate} />
+								</span>
+							)
+						}
+					</p>
+					<h1 class="post-hero__title">{title}</h1>
+					{description && <p class="post-hero__lede">{description}</p>}
+				</div>
+			</section>
+			<article>
+				<div class="prose">
+					<slot />
+				</div>
+			</article>
+		</main>
+		<Footer />
+		<MermaidDiagrams />
+	</body>
+</html>

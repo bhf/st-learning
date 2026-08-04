@@ -1,0 +1,188 @@
+schema_version: 1
+
+modules:
+  - id: m01
+    title: Before the First HTTP Byte
+    rationale: >
+      This module is first because nothing in it is HTTP. Three stages run to completion
+      before a single byte of the message exists: a name becomes a set of addresses, a
+      connection is opened to one of those addresses and a port, and a handshake runs
+      over that connection. The second module reads the message those three stages carry,
+      and there is nowhere to read it from until they have run. In the other order the
+      learner would meet the address a connection was made to before knowing where an
+      address comes from, and a port before anything has listened on one.
+
+      Position also settles the misconceptions. Four of the five in the profile are
+      corrected here, and three of them are beliefs the learner currently attaches to the
+      request itself: that a lookup is a fixed dictionary answer everyone shares, that
+      sending the request is what opens the connection, and that HTTPS both vouches for
+      the server and conceals where the traffic went. Any one of them left standing turns
+      the second module into confirmation rather than instruction, because a single
+      transcript shows one address, one connection and one exchange, and a learner who
+      believes those are one event finds nothing in it to disagree with.
+
+      The internal order is wire order, and that was the least certain call in the first
+      version of this curriculum. It is kept. The alternative — a diagnostic order that
+      opens on a failure and works backwards to its cause — is closer to how the material
+      will actually be used, but each stage here is a precondition for the next in a way
+      that is literal rather than pedagogical, so teaching backwards would mean naming
+      things before they can be defined. The sessions are also sat separately with gaps
+      between them, and wire order gives each one an unambiguous place to restart: the
+      trace is re-read from the top and grows by one stage. A diagnostic order gives no
+      such anchor, because the entry point changes with every failure. The cost is that
+      failure attribution cannot be practised in full until every stage is in place,
+      which is what the second module exists for; it is paid down in part by ending each
+      lesson here on the failure signature of its own stage.
+
+      One scope decision was reversed rather than taken. At ninety minutes, HTTP message
+      framing was cut from the course entirely, because three sittings would not carry
+      four mental models and the pass that joins them. The budget is now 120 minutes and
+      framing is restored as a stage in its own right. It did not return as a fourth
+      lesson of this module, for the reasons recorded in the second module's rationale,
+      and because this module is already at the ceiling of what a `high` load rating
+      permits it to name. A fourth lesson here would be planned against a budget already
+      spent.
+    skills_unlocked:
+      - >-
+        Read a `curl -v` transcript and separate curl's account of its own state from the
+        HTTP message it sent and received
+      - >-
+        Explain why two clients resolving one hostname can legitimately reach different
+        servers
+      - >-
+        Distinguish the TCP connection from the HTTP request that travels over it, and
+        name the address and port it was opened to
+      - >-
+        State what a completed TLS handshake proves about the peer and what it leaves
+        visible to an observer on the path
+    depends_on: []
+    estimated_minutes: 90
+    cognitive_load: high
+    load_justification: >
+      Three mental models arrive, one per lesson, and each of them displaces something
+      the learner already believes. A hostname resolves to an answer that is a set,
+      varies by resolver and by location, and expires, rather than to a fixed address. A
+      connection is an object established to an address and a port before any HTTP byte
+      exists, and it can outlive the request that travels over it. A TLS handshake proves
+      control of a name and conceals the message while leaving the destination and the
+      requested hostname legible on the path. None of the three can be carried by analogy
+      to anything the profile says this learner already holds.
+
+      Three unfamiliar tools sit alongside them, one per lesson and each introduced only
+      where its evidence is needed: `dig` for the resolver's answer, `ss` for the sockets
+      a client currently holds, and `openssl s_client` for the handshake curl summarises
+      in a line. `openssl s_client` is the expensive one — its output is dense,
+      unpaginated, and mixes certificate chain, negotiated parameters and protocol state
+      with no visual separation between them.
+
+      There is a fourth load source that belongs to no single lesson: the learner must
+      hold two levels of description at once, the events on the wire and one client's
+      account of them, and keep straight that the second is evidence about the first
+      rather than a view of it. That distinction is the difference between reading a
+      trace and trusting it, and it is under strain in every lesson here.
+
+      The profile now rates this learner a beginner in the subject, so none of the three
+      models can be introduced by naming it and moving on; each has to be shown failing
+      against the belief it replaces, which is where the practice time goes. The ceiling
+      this rating sets on new terminology is not comfortable across three lessons, and
+      the planner should expect to argue for every term it spends.
+    lessons:
+      - id: m01-l01
+        title: From a name to an address
+        depends_on: []
+        estimated_minutes: 30
+      - id: m01-l02
+        title: The connection before the request
+        depends_on: [m01-l01]
+        estimated_minutes: 30
+      - id: m01-l03
+        title: What TLS proves and what it leaves visible
+        depends_on: [m01-l01, m01-l02]
+        estimated_minutes: 30
+
+  - id: m02
+    title: The Message and the Whole Trace
+    rationale: >
+      This module is last because it is the only stage whose evidence is already in front
+      of the learner. Resolution, connection and the handshake each needed an instrument
+      the transcript does not contain — `dig`, `ss`, `openssl s_client` — and framing
+      needs nothing new. The `>` and `<` blocks have been on screen since the first
+      lesson, unread. Placed last, this lesson introduces no tool at all, and can spend
+      its whole capacity on the message and on the pass that joins the four stages.
+
+      It is a module rather than a fourth lesson of the first one because the seam is
+      real: this is where the first HTTP byte appears. Everything before it is transport,
+      and the learner has been told so in every lesson; here they read the protocol the
+      course is named after. The boundary also makes the earlier module's promise
+      checkable, because a learner who cannot say which lines of a transcript are the
+      message has not finished it.
+
+      The module re-uses the first module's vocabulary rather than replacing it. The
+      `Host` header carries the same hostname the resolver was given. The exchange
+      travels over the connection opened to an address and a port. The whole message sits
+      inside what the TLS handshake encrypted, which is why the destination stayed
+      visible on the path and the request line did not.
+
+      The integration pass is neither appended to this lesson nor given a fifth one.
+      Tracing a request end to end and attributing a failure is the capability the
+      learner came for, and hanging it off the end of a framing lesson would leave it the
+      last few minutes of a sitting. It gets the whole sitting instead, because framing
+      is taught through it rather than before it: the learner reads one complete verbose
+      transcript from the top, and each piece of framing material arrives at the point in
+      the read where it is needed — the request block, the status line, the response
+      headers, the end of the body. The attribution pass is the same read run against a
+      transcript that failed. That is only affordable because each earlier lesson closes
+      by naming what its own stage looks like when it breaks, so attribution here is
+      retrieval over three signatures the learner already holds, plus one new one.
+
+      The misconception this module carries is deliberately not a new one. That `curl -v`
+      output is the traffic on the wire is corrected in m01-l01, where it has to be,
+      because it is the precondition for reading any evidence in the course at all. It is
+      met again here, where `>` and `<` stop being labels for direction and become curl's
+      own parse of bytes it framed itself. Without that second pass the module would be
+      claiming the learner reads the message when they are reading curl's summary of it.
+    skills_unlocked:
+      - >-
+        Locate the start line, the header block and the body in a request and in a
+        response, and say what told the receiver where the body ended
+      - >-
+        Sort the headers in a transcript into what the client is asserting about itself
+        and what the server is asserting about the response it returned
+      - >-
+        Interpret a status code as a claim the server is making, and state what it does
+        not tell you about which stage produced the outcome
+      - >-
+        Attribute a failed request to resolution, connection, TLS, or the HTTP exchange
+        using client-side evidence alone
+    depends_on: [m01]
+    estimated_minutes: 30
+    cognitive_load: medium
+    load_justification: >
+      One new mental model. An HTTP message is delimited text, and the receiver cannot
+      know where it ends unless the sender says so — which is what a `Content-Length` and
+      chunked transfer encoding are two different answers to. It is a smaller displacement
+      than any of the first module's, because the profile already assumes the learner
+      knows a request has a method, a URL, headers and sometimes a body. What is new is
+      that those parts have positions and a terminator, not that they exist.
+
+      No new tool, and no new syntax beyond the shape of the message. Every observation is
+      made with the `curl -v` transcript the learner has been reading since the first
+      lesson, and that is the single largest reason one sitting can carry both the framing
+      material and the end-to-end pass.
+
+      The second load source is the pass itself: holding four stages at once and deciding
+      which of them produced an outcome. It introduces no model and no term, so it is
+      retrieval rather than acquisition, and every earlier lesson has already named its
+      own failure signature. It is not free, and it is why this module is not rated `low`.
+
+      Status codes are where the new material and the synthesis meet, and the profile is
+      explicit about the line to hold: recognising a code in output is assumed, reading
+      what it asserts is not. There is a second thing a code carries that belongs to the
+      pass rather than to framing — a status code arriving at all is evidence that
+      resolution, connection and the handshake each succeeded, which is most of what makes
+      attribution possible from the client side.
+    lessons:
+      - id: m02-l01
+        title: Reading the exchange end to end
+        depends_on: [m01-l01, m01-l02, m01-l03]
+        estimated_minutes: 30

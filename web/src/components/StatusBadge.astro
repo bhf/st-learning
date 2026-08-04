@@ -1,0 +1,40 @@
+---
+/**
+ * Artefact or course status from `course.yaml`.
+ *
+ * `current` is the ordinary case and renders nothing, so the badges that do
+ * appear always mean something needs attention.
+ */
+interface Props {
+  status?: string | null;
+  label?: string;
+}
+
+const { status, label } = Astro.props;
+
+const TONE: Record<string, string> = {
+  stale: 'badge badge--warn',
+  missing: 'badge badge--bad',
+  draft: 'badge',
+  planned: 'badge',
+  authored: 'badge badge--good',
+};
+
+const HINT: Record<string, string> = {
+  stale: 'An upstream artefact changed after this was written',
+  missing: 'Not generated yet',
+  draft: 'Course is still being set up',
+  planned: 'Structure exists, lessons not written',
+  authored: 'All artefacts written',
+};
+
+const show = status && status !== 'current';
+---
+
+{
+  show && (
+    <span class={TONE[status] ?? 'badge'} title={HINT[status] ?? undefined}>
+      {label ? `${label}: ${status}` : status}
+    </span>
+  )
+}

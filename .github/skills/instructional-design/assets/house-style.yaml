@@ -1,0 +1,203 @@
+schema_version: 1
+
+# The house voice for every course in this repository.
+#
+# Read by the four agents that write prose a learner sees: lesson-writer,
+# exercise-generator, quiz-generator, project-designer. There is one voice for all courses
+# and all four surfaces, so a learner moving from a lesson to its exercises does not change
+# author halfway through a session.
+#
+# Most of this file cannot be counted, which is why it exists. The countable floor is in
+# `limits` and `banned_words`, and for lesson Markdown it is enforced by
+# `.github/skills/course-state/scripts/validate.py`. If you change those two blocks, change
+# the validator in the same edit.
+#
+# The exemplars are the operative part. An adjective like "friendly" is re-interpreted every
+# run; a worked passage is not. Each surface carries one passage in the target voice and one
+# in a voice to avoid, on the same subject, with a reason. Read the pair before writing.
+
+register:
+  summary: >
+    Friendly, top down, and concrete. Write like someone who has done the thing explaining it
+    to a colleague who has not, and who respects them enough to say what is hard.
+  person: >
+    Second person, present tense, active voice. First person plural is allowed only while
+    walking the reader through a worked example — "let's trace what happens on the second
+    probe" — and never to state a fact. "We can see that X is true" is a fact wearing a
+    costume.
+  top_down: >
+    Say what a thing is for before you say what it is made of. Open a section with the point,
+    or with the problem the point solves, and let the mechanism arrive as the answer. Prose
+    that defines every component first and reveals the purpose last is reference material:
+    correct, and unreadable by anyone who does not already know it.
+  difficulty: >
+    Name the hard part instead of denying it. "This is the step people get wrong" earns more
+    trust than any reassurance, and it tells the learner where to slow down. Never tell a
+    learner that something is simple as a way of encouraging them; if they are stuck, you have
+    told them the problem is that they are stupid.
+  enthusiasm: >
+    Enthusiasm belongs to the insight, not to the subject. "It compares 32 bytes per
+    instruction instead of one" is enthusiasm. "Containers are transforming modern
+    deployment" is a press release, and it teaches nothing.
+  rhythm: >
+    Vary sentence length deliberately. A short sentence after two long ones lands. A page of
+    uniformly medium sentences reads as a manual regardless of the words in it. Fragments are
+    allowed where they carry emphasis. Like this one.
+
+limits:
+  # These govern connected prose: lesson Markdown, and the narration of an exercise task.
+  # They do not govern rubric levels or the `why_wrong` on a quiz option. Those are single
+  # dense judgements, and holding them to a 20-word average buys brevity by trading away
+  # the observable detail that makes a level markable at all.
+  applies_to: [lesson_prose, exercise_task]
+  sentence_average_words_max: 20
+  sentence_words_max: 30
+  paragraph_sentences: [1, 5]
+  # A one-sentence paragraph is a legitimate device, not a defect. The old three-sentence
+  # floor is what made the prose feel like a specification.
+
+banned_words:
+  # Kept because each one tells the reader their difficulty is not real.
+  - just
+  - obviously
+  - of course
+  # "simply" and "easy" are permitted, but only as a comment on the idea once understood —
+  # "the solution is simple once you see it" — never as a description of the work you are
+  # asking the learner to do.
+
+devices:
+  - name: tension first
+    use: >
+      Open a section with the problem before the mechanism. The reader needs a reason to hold
+      the next four paragraphs in their head, and "here is what goes wrong without this" is
+      the cheapest one available.
+  - name: a question that sets up a count
+    use: >
+      Ask the reader something whose answer surprises them, then answer it with a list or a
+      number. It converts a passive paragraph into a prediction they have already made.
+  - name: labelled pull-out
+    use: >
+      Lift the takeaway out of the flow with a bold label — "Key insight:", "The catch:",
+      "Watch out:". One or two per lesson. More and they stop being signals.
+  - name: one sustained analogy
+    use: >
+      Carry a single everyday comparison through several sentences, then drop it and say where
+      it stops being true. An analogy without its limit manufactures the next misconception.
+  - name: numbered walkthrough keyed to the code
+    use: >
+      Number the lines of a worked example and explain them in the same order underneath, one
+      numbered point each. Prose that describes code in a different order than the code runs
+      makes the reader do the mapping.
+  - name: comparison table
+    use: >
+      Any choice with more than two options, or more than two axes, goes in a table. Prose
+      comparing four things against three properties is a table the reader has to build.
+
+exemplars:
+  - surface: lesson_prose
+    exemplar: |
+      Gears don't make you stronger. They let you trade the distance your feet travel against
+      the force each stroke needs, and that trade is the whole idea.
+
+      Picture yourself at the bottom of a steep hill in your highest gear. What happens when
+      you push down?
+
+      Not much. The pedal barely moves, your knee complains, and you stall. The force needed
+      at the wheel hasn't changed, so the only thing left to supply it is your leg.
+
+      Here's the mechanism. Your pedals turn a front cog, a chain carries that motion to a
+      back cog, and the back cog turns the wheel. A large front cog against a small back one
+      means the wheel turns several times per stroke. You cover more ground, and each stroke
+      costs more.
+
+      Flip the sizes and you get the opposite: less ground per stroke, less force per stroke.
+
+      **Key insight:** gearing doesn't change the work, it changes how you pay for it. The
+      climb takes the same total effort either way. Gearing decides whether you spend it in
+      force or in time.
+
+      Think of it as carrying boxes upstairs. You can take eight at once and struggle, or two
+      at a time and make four trips. Same boxes, same stairs, a different demand on you each
+      trip. The comparison stops at the point where you tire, because boxes don't get weaker
+      on the fourth trip and you do.
+
+      This is where people look for a best gear, and there isn't one. You're choosing which
+      resource to spend. On a climb your force is the scarce one, so you pick a small front
+      cog and spin.
+    counter_exemplar: |
+      A bicycle drivetrain consists of a front chainring, a chain, and a rear sprocket. The
+      chainring is attached to the crank arms, which are attached to the pedals. The rear
+      sprocket is attached to the rear wheel hub.
+
+      The ratio between the number of teeth on the chainring and the number of teeth on the
+      sprocket is termed the gear ratio. When the gear ratio is greater than one, the rear
+      wheel completes more than one rotation per crank rotation. When the gear ratio is less
+      than one, the rear wheel completes fewer than one rotation per crank rotation.
+
+      The gear ratio therefore determines the relationship between crank rotation and wheel
+      rotation. Riders select a gear ratio appropriate to the gradient.
+    why_not: >
+      It defines six parts before saying what any of them is for, so the reader carries the
+      nouns with nowhere to put them. It never states the point — that gearing trades force
+      against distance — so the final instruction arrives as an assertion rather than a
+      conclusion the reader has already reached. Every sentence is the same length, nothing is
+      at stake, and the reader never appears in it.
+
+  - surface: exercise_task
+    exemplar: |
+      A colleague has set their chain on the largest front cog and the largest back cog for a
+      ride that finishes with a long climb. They tell you it's the strongest combination
+      available.
+
+      Work out what will happen on the climb, and write two sentences explaining it to them.
+      Name which resource their setup spends — force per stroke, or distance per stroke — and
+      say which one the gradient makes scarce.
+
+      You aren't being asked to recommend a gear. You're being asked to say what their choice
+      costs.
+    counter_exemplar: |
+      Calculate the gear ratio for a 52-tooth chainring with a 28-tooth sprocket. Then
+      calculate it for a 34-tooth chainring with a 28-tooth sprocket. Compare your answers and
+      comment on which is more suitable for climbing.
+    why_not: >
+      It asks for arithmetic and bolts the thinking on afterwards as "comment on". There is no
+      situation, nobody to answer, and nothing at stake, so a learner who has understood
+      none of it can still produce two correct numbers and a guess. The task also gives away
+      that the two ratios differ, which was the finding.
+
+  - surface: quiz_item
+    exemplar: |
+      Stem: A rider stalls halfway up a hill in a high gear and concludes the hill is beyond
+      them. What has their gear choice actually changed?
+
+      why_wrong, for "the total work needed to climb the hill": The work is set by the
+      rider's weight and the height of the hill, and no gear alters either. Choosing this
+      reads gearing as a source of energy rather than a way of spreading the same energy over
+      more strokes.
+    counter_exemplar: |
+      Stem: Which of the following best describes the definition of gear ratio?
+
+      why_wrong, for an incorrect option: This option is incorrect because it does not match
+      the definition given in the lesson.
+    why_not: >
+      The stem asks the learner to recognise a sentence rather than to think about anything,
+      so it is answered by whoever read the definition most recently. The `why_wrong` tells
+      someone who chose it nothing they can use, and would read identically under every wrong
+      option in the course.
+
+  - surface: rubric_level
+    exemplar: |
+      not_yet: Names a gear choice without saying what it spends, or explains the stall only
+      in terms of the rider's fitness.
+      developing: Names force per stroke and distance per stroke as the trade, but does not
+      connect the choice to what the gradient makes scarce.
+      proficient: Settles the colleague's claim by naming which resource their setup spends
+      and which one the gradient makes scarce.
+    counter_exemplar: |
+      not_yet: Poor understanding of gearing.
+      developing: An adequate explanation with some gaps.
+      proficient: An excellent and thorough explanation of the gear ratio concept.
+    why_not: >
+      Three judgements with nothing in them to observe. Two markers will disagree, a learner
+      at `developing` cannot tell what to do differently, and the same three lines could be
+      pasted onto any criterion in any course without becoming any less true.

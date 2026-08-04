@@ -1,0 +1,53 @@
+---
+---
+
+<footer class="site-footer">
+	<div class="site-footer__inner">
+		<a class="site-footer__brand" href="https://sanjeev.pages.dev/" target="_blank" rel="noopener">
+			<img class="site-footer__logo" src="https://sanjeev.pages.dev/img/logo2.png" alt="" width="20" height="20" />
+			<span class="site-footer__wordmark">~$ StayTuned _</span>
+		</a>
+	</div>
+</footer>
+<style>
+	.site-footer {
+		position: sticky;
+		bottom: 0;
+		z-index: 10;
+		border-top: 1px solid var(--border);
+		margin-top: auto;
+		background: var(--bg-raised);
+		color: var(--text-muted);
+		font-size: 0.85rem;
+	}
+	.site-footer__inner {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 0.6rem 1.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.site-footer__brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		text-decoration: none;
+		color: var(--text);
+	}
+	.site-footer__brand:hover .site-footer__wordmark {
+		color: var(--accent);
+	}
+	.site-footer__logo {
+		width: 20px;
+		height: 20px;
+		border-radius: 4px;
+		flex-shrink: 0;
+	}
+	.site-footer__wordmark {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+</style>

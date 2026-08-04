@@ -1,0 +1,291 @@
+schema_version: 1
+
+lesson:
+  id: m01-l02
+  title: The connection before the request
+  outcomes:
+    - m01-l02-o1
+    - m01-l02-o2
+    - m01-l02-o3
+    - m01-l02-o4
+  estimated_minutes: 30
+  terminology_introduced:
+    - port
+    - TCP connection
+    - socket
+  references_previous:
+    - m01-l01
+  continuity:
+    example_domain: >-
+      The same public HTTPS endpoint `m01-l01` used, reached with `curl -v` from an ordinary
+      Linux shell with no root. This lesson adds two things to that scenario and no third
+      host: the same endpoint asked for two URLs in one run, and the sockets that client
+      holds while a slow transfer to it is open, read with `ss` from a second shell on the
+      same machine.
+    assumed_familiar:
+      - >-
+        The line prefixes in verbose `curl` output — `*` is curl narrating its own state,
+        `>` is what curl sent, `<` is what came back — taught in `m01-l01`
+      - >-
+        That a transcript is one client's account of the exchange rather than the traffic
+        that crossed the wire, and that several things happen that print no line at all
+      - >-
+        The terms `hostname`, `IP address`, `resolver`, `record` and `TTL`, all introduced in
+        `m01-l01`. Reuse them; none may be redefined here
+      - >-
+        That a hostname resolves to a set of records that varies by resolver and by location
+        and expires, and that the client picks one address out of that answer
+      - >-
+        Running `dig` against a public hostname and reading the question, the answers and the
+        count off its output
+      - >-
+        What a resolution failure looks like: curl names it and nothing appears beneath,
+        because there was no address to continue with
+      - >-
+        Nothing about TLS, certificates or what a handshake proves — that is `m01-l03`, and
+        nothing about the structure of an HTTP message, which is `m02-l01`
+      - >-
+        From outside the course: issuing a request with `curl`, reading a status code,
+        working in a Linux shell, and that a request has a method, a URL, headers and
+        sometimes a body
+
+sections:
+  - type: introduction
+    intent: >-
+      Re-establish where the previous sitting stopped — the client holds one address and has
+      opened nothing to it — and state that this sitting reaches from that address to an open
+      connection and stops before the first HTTP byte.
+    covers_outcomes: []
+    estimated_minutes: 2
+    notes_for_writer: >-
+      This is the second of four sessions sat with gaps between them, so open by
+      re-establishing rather than by recapping. Cite the previous lesson by both its title,
+      From a name to an address, and its id, `m01-l01`; it is the only entry in
+      `references_previous` and the citation is required. In one sentence say what the
+      learner ended that lesson holding: one address, picked out of the records the resolver
+      returned, each of them carrying a TTL. The words `record` and `TTL` must actually
+      appear in that sentence — this is the only place after `m01-l01` where either is
+      planned to be met again, and paraphrasing them does not count. Do not re-explain
+      resolution beyond that sentence, and do not name the port yet; the theory section
+      introduces it.
+
+  - type: motivation
+    intent: >-
+      Put the count itself in question before anything is observed: two requests are issued
+      to one host, and the learner is asked how many connections that opened and what opened
+      each of them.
+    covers_outcomes: [m01-l02-o2]
+    estimated_minutes: 2
+    notes_for_writer: >-
+      This is misconception #2, and diagnostic item `dg2` is this question almost verbatim,
+      so the cohort's answer may already be known. Present the belief as a reasonable one —
+      the request is the thing the learner issues, so it looks like the thing that starts
+      everything — and leave the learner's answer standing at the end of the section. Do not
+      settle the count here; the theory section states the model and the example section
+      produces the evidence. Do not mention `ss`, failure, or anything that runs over the
+      connection.
+
+  - type: theory
+    intent: >-
+      Establish that a connection is opened to an address and a port, that only one of those
+      two values came from anything the learner typed, and that the connection is a distinct
+      thing completed before the first byte of a request exists and able to carry more than
+      one request.
+    covers_outcomes: [m01-l02-o1, m01-l02-o2]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      Two terms land here and no more: `port` and `TCP connection`. `socket` waits for the
+      example section where there is a row to point at. Complete the three-way distinction
+      the course owes: the hostname is the name that was looked up, the IP address is what a
+      connection is opened to, the port is which listener at that address it is opened to.
+      The first two are `m01-l01`'s terms — reuse them, do not redefine them — and the port
+      is the new one, deliberately held back from that lesson because a port does nothing
+      until something connects to it. Be explicit that the port was supplied by the scheme
+      rather than written in the URL, since the formative item rejects an answer that traces
+      it to the URL. Then state the model: the connection is established by a short exchange
+      of its own that carries no HTTP at all, and it is finished before any request exists.
+      You may call that exchange the TCP handshake in passing, but do not define it, do not
+      walk its steps and do not build anything on it — `handshake` is `m01-l03`'s term and
+      this module's terminology budget cannot carry it twice. Close on the consequence the
+      whole lesson turns on: one connection can carry several requests in sequence, so the
+      number of connections is not the number of requests. Say nothing about what else runs
+      over a connection; TLS is the next lesson and the message is the next module.
+    diagram:
+      kind: flowchart
+      shows: >-
+        That the two values a connection is opened to arrive from different places, and that
+        the learner typed neither of them in the form the connection uses.
+
+  - type: example
+    intent: >-
+      Read the address and the port off one real connection line, then put two runs side by
+      side in which the same two requests are carried by a different number of connections.
+    covers_outcomes: [m01-l02-o1, m01-l02-o2]
+    estimated_minutes: 5
+    notes_for_writer: >-
+      Every transcript here comes from the endpoint named in `continuity.example_domain`; do
+      not introduce a second host. Print excerpts rather than whole traces — the connection
+      line and the request lines are all that is needed, and a full trace at this point
+      invites reading TLS lines the learner has nowhere to put yet. In the contrast, hold
+      everything constant except how the two requests were issued, and say in a line that the
+      request count is identical in both runs and only the connection count differs. The line
+      where curl reports re-using a connection is the evidence in the first case; point at it
+      rather than asserting the reuse. Attribute the second case's extra connection to nothing
+      more than a second process having nothing to re-use — no claims about curl's internals.
+    examples:
+      - id: m01-l02-e1
+        kind: worked
+        title: Reading the address and the port off a connection line
+        demonstrates: >-
+          That one line names two values which reached it from different places, so tracing
+          each back is a separate act from reading it off.
+        covers_outcomes: [m01-l02-o1]
+        steps:
+          - >-
+            Find the single line where curl reports connecting
+          - >-
+            Read the address off that line
+          - >-
+            Read the port off the same line
+          - >-
+            Trace the address back to a resolution of the hostname in the URL
+          - >-
+            Trace the port back to the scheme, not to anything typed
+      - id: m01-l02-e2
+        kind: contrasting
+        title: Two requests over one connection, and the same two over two
+        demonstrates: >-
+          That the connection count and the request count move independently, so a request
+          cannot be the thing that opens a connection.
+        covers_outcomes: [m01-l02-o2]
+        cases:
+          - >-
+            Two URLs on one host asked for in a single `curl` invocation
+          - >-
+            The same two URLs asked for as two separate invocations
+        varies: >-
+          How the two requests were issued. The host, the two URLs and their order are
+          identical.
+    diagram:
+      kind: sequence
+      shows: >-
+        That both requests travel over a connection that was already complete before either
+        of them was written.
+
+  - type: example
+    intent: >-
+      Show what one row of `ss` output says about a connection this learner's own client is
+      holding, and name the socket as the client's end of that connection.
+    covers_outcomes: [m01-l02-o3]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      `socket` is introduced here rather than in the theory section, because this is the first
+      point in the course where there is something on screen to attach it to and because
+      defining it beside `TCP connection` invites the learner to ask which of the two they are
+      looking at. Give the flag form that restricts the output to TCP connections with numeric
+      addresses, so the learner is not reading a page of unrelated rows; `ss` is read-only and
+      needs no root, and say so once. Point at exactly the four things the formative task asks
+      for: the row's local endpoint, its remote endpoint, its state, and what identifies the
+      row as this client's — the remote endpoint matching the address and port curl reported,
+      never the row's position in the output. Name the state this row is in and say others
+      exist; do not teach the state machine and do not explain the queue columns.
+    examples:
+      - id: m01-l02-e3
+        kind: worked
+        title: Finding the row for a transfer you are running
+        demonstrates: >-
+          That the connection is an object the kernel holds and something outside curl can
+          see, while nothing in that view mentions a request at all.
+        covers_outcomes: [m01-l02-o3]
+        steps:
+          - >-
+            Start a slow transfer in one shell and leave it running
+          - >-
+            Run `ss` in a second shell, restricted to TCP connections
+          - >-
+            Match a row's remote endpoint to the address and port curl reported
+          - >-
+            Read that row's local endpoint and its state
+          - >-
+            Note that no column of the row names a request
+
+  - type: guided_practice
+    intent: >-
+      Have the learner hold a transfer open and find its own row, identifying it by its remote
+      endpoint rather than by where it sits in the output.
+    covers_outcomes: [m01-l02-o3]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Give the command form once and then get out of the way; this learner is competent in a
+      shell and the difficulty is keeping a transfer open long enough, not typing. Say how to
+      make one last — a large public file, or curl's own rate limit — and supply a captured
+      `ss` output for a learner whose network will not hold a transfer open, stating
+      explicitly that finishing from the capture is legitimate. Ask for the three values the
+      formative task asks for and for the reason the row is theirs. Warn that several rows can
+      share one remote address and that the local port is what separates them, because a
+      learner who picks by remote address alone will sometimes pick the wrong row and never
+      find out. Do not ask for any state other than the one in front of them.
+
+  - type: independent_practice
+    intent: >-
+      Have the learner mark a two-request transcript themselves, count the connections over
+      the whole run, and predict what the far end would have seen had the run stopped between
+      the connection mark and the first sent line.
+    covers_outcomes: [m01-l02-o2]
+    estimated_minutes: 3
+    notes_for_writer: >-
+      This is the hinge of the lesson and formative item `m01-l02-a2` is this task, so the
+      section has to make the learner produce the marks, the count and the prediction rather
+      than describe them being produced. Supply one transcript covering two sequential
+      requests over a single connection, and ask in that order — marks first, count second,
+      prediction third — because the prediction only means anything once the marks are placed.
+      Withhold until the learner has committed: no request would have reached the server, and
+      the evidence is the absence of any sent line before that point rather than anything
+      present on screen. Surface and dismiss both wrong answers by name — a count of two, and
+      treating the first request line as the thing that opened the connection. Say nothing
+      about which stage a stopped run failed at; the next section gives this stage's signature
+      and telling stages apart is `m02-l01`.
+
+  - type: independent_practice
+    intent: >-
+      Close on what this stage looks like when it breaks: an address and a port curl reported
+      trying, no request sent, and two different answers from the far end.
+    covers_outcomes: [m01-l02-o4]
+    estimated_minutes: 4
+    notes_for_writer: >-
+      Supply two failed transcripts, one refused and one timed out, and ask three things of
+      each: what curl has told the reader it was doing, what a successful run would have shown
+      that is absent here, and whether the far end answered the same way in both. The third is
+      the one that matters. A refusal is an answer, and it arrives at once: something is
+      reachable at that address and nothing is listening at that port. A timeout is the
+      absence of any answer at all. Treating the two as one kind of failure does not meet the
+      item, so make the learner commit to which is which. The wrong answer to surface and
+      dismiss is that the server is down. Hold the line on scope absolutely: this section says
+      what a connection failure looks like and never how to tell it apart from a failure at
+      another stage. The learner holds two signatures after this lesson, cannot discriminate
+      on two, and is not being asked to — attribution across all four stages is `m02-l01`.
+
+  - type: summary
+    intent: >-
+      Restate the two things the learner now holds: what the connection was opened to, and
+      that it is a separate thing from the requests that travel over it.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      Two sentences, one per idea, in the vocabulary this lesson introduced. No new claims and
+      no new terms. This is the last thing read before a gap of days, so state the
+      one-connection-many-requests relation outright one final time rather than leaving it
+      implied by the transcripts.
+
+  - type: next_lesson
+    intent: >-
+      Point at what has not happened yet: bytes can now cross in both directions, and nothing
+      so far establishes who is at the other end or conceals what is sent.
+    covers_outcomes: []
+    estimated_minutes: 1
+    notes_for_writer: >-
+      One short paragraph. Say that the connection is open and that everything sent over it so
+      far would be legible to anyone on the path, and that the next session is about the
+      exchange that runs over this connection before any HTTP does. Do not name `handshake`,
+      `certificate` or `SNI` as terms and do not define them in passing — `m01-l03` introduces
+      all of them and the module's terminology budget cannot carry any of them twice.

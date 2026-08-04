@@ -1,0 +1,342 @@
+---
+import type { GetStaticPaths } from 'astro';
+
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import CourseProgressBar from '../../../components/CourseProgressBar.astro';
+import LessonTick from '../../../components/LessonTick.astro';
+import Prose from '../../../components/Prose.astro';
+import ResetProgressButton from '../../../components/ResetProgressButton.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+import { flattenLessons, getAllCourses, type CourseEntry } from '../../../lib/courses';
+import { formatMinutes, humanise, plural } from '../../../lib/format';
+
+export const getStaticPaths = (() =>
+  getAllCourses().map((course) => ({
+    params: { course: course.slug },
+    props: { course },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  course: CourseEntry;
+}
+
+const { course } = Astro.props;
+const lessonIds = flattenLessons(course).map((lesson) => lesson.id);
+const profile = course.audience;
+const misconceptions = profile?.common_misconceptions ?? [];
+const duration = formatMinutes(course.totalMinutes);
+---
+
+<BaseLayout title={course.title} description={course.subtitle} wide>
+  <Breadcrumb items={[{ label: 'Courses', href: '/' }, { label: course.title }]} />
+
+  <header class="course-header">
+    <div class="badge-row">
+      <StatusBadge status={course.status} />
+      {course.hasStale && <span class="badge badge--warn">has stale artefacts</span>}
+      {course.language && <span class="badge">{course.language}</span>}
+    </div>
+    <h1>{course.title}</h1>
+    {course.subtitle && <p class="lede">{course.subtitle}</p>}
+
+    <ul class="card__meta">
+      <li>{plural(course.modules.length, 'module')}</li>
+      <li>{plural(course.lessonCount, 'lesson')}</li>
+      {duration && <li>{duration} of teaching</li>}
+      {course.updated && <li>updated {course.updated}</li>}
+    </ul>
+
+    {lessonIds.length > 0 && <CourseProgressBar courseSlug={course.slug} lessonIds={lessonIds} />}
+
+    <nav class="course-links" aria-label="Course sections">
+      {course.glossary && <a class="button" href={`/courses/${course.slug}/glossary/`}>Glossary</a>}
+      {course.project && <a class="button" href={`/courses/${course.slug}/project/`}>Capstone project</a>}
+    </nav>
+  </header>
+
+  {
+    profile && (
+      <section aria-labelledby="audience-heading">
+        <h2 id="audience-heading">Who this is for</h2>
+        <div class="panel">
+          <dl class="definition-grid">
+            {profile.experience && (
+              <>
+                <dt>Experience</dt>
+                <dd>{humanise(profile.experience)}</dd>
+              </>
+            )}
+            {profile.industry && (
+              <>
+                <dt>Context</dt>
+                <dd>{profile.industry}</dd>
+              </>
+            )}
+            {profile.time_available && (
+              <>
+                <dt>Time budget</dt>
+                <dd>{profile.time_available}</dd>
+              </>
+            )}
+          </dl>
+
+          {profile.motivation.length > 0 && (
+            <>
+              <h3>Why learners take this</h3>
+              <ul>
+                {profile.motivation.map((reason) => (
+                  <li>{reason}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {profile.prerequisites && (
+            <div class="prereqs">
+              {profile.prerequisites.assumed.length > 0 && (
+                <div>
+                  <h3>Assumed before you start</h3>
+                  <ul>
+                    {profile.prerequisites.assumed.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {profile.prerequisites.must_teach.length > 0 && (
+                <div>
+                  <h3>Taught by this course</h3>
+                  <ul>
+                    {profile.prerequisites.must_teach.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {profile.constraints.length > 0 && (
+            <>
+              <h3>Constraints this course works within</h3>
+              <ul>
+                {profile.constraints.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+
+        {misconceptions.length > 0 && (
+          <details class="reveal">
+            <summary>Common misconceptions this course corrects</summary>
+            <div class="reveal__body">
+              <dl class="misconceptions">
+                {misconceptions.map((entry) => (
+                  <div class="misconception">
+                    <dt>{entry.misconception}</dt>
+                    <dd>
+                      <Prose text={entry.correction} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </details>
+        )}
+      </section>
+    )
+  }
+
+  <section aria-labelledby="modules-heading">
+    <h2 id="modules-heading">What you will work through</h2>
+
+    {course.modules.length === 0 && <p class="empty-note">No modules have been planned yet.</p>}
+
+    <ol class="modules">
+      {
+        course.modules.map((module, index) => (
+          <li class="module">
+            <header class="module__header">
+              <h3 class="module__title">
+                <span class="module__index">Module {index + 1}</span>
+                {module.title}
+              </h3>
+              <span class="badge-row">
+                {module.cognitiveLoad && (
+                  <span class="badge" title={module.loadJustification ?? undefined}>
+                    {module.cognitiveLoad} load
+                  </span>
+                )}
+                {formatMinutes(module.estimatedMinutes) && (
+                  <span class="badge">{formatMinutes(module.estimatedMinutes)}</span>
+                )}
+              </span>
+            </header>
+
+            {module.rationale && <Prose text={module.rationale} class="module__rationale" />}
+
+            {module.skillsUnlocked.length > 0 && (
+              <>
+                <p class="module__label">You will be able to</p>
+                <ul class="tag-list">
+                  {module.skillsUnlocked.map((skill) => (
+                    <li class="tag">{skill}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <ol class="lessons">
+              {module.lessons.map((lesson) => (
+                <li class="lesson-row">
+                  <LessonTick courseSlug={course.slug} lessonId={lesson.id} />
+                  <a href={lesson.href}>{lesson.title}</a>
+                  <span class="lesson-row__meta">
+                    {formatMinutes(lesson.estimatedMinutes)}
+                    {lesson.quiz && lesson.quiz.items.length > 0 && (
+                      <span class="badge">{plural(lesson.quiz.items.length, 'question')}</span>
+                    )}
+                    {lesson.exercises.length > 0 && (
+                      <span class="badge">{plural(lesson.exercises.length, 'exercise')}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  {lessonIds.length > 0 && <ResetProgressButton courseSlug={course.slug} lessonIds={lessonIds} />}
+</BaseLayout>
+
+<style>
+  .course-header {
+    display: grid;
+    gap: 0.7rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .course-header h1,
+  .course-header .lede {
+    margin: 0;
+  }
+
+  .course-links {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .course-links .button {
+    text-decoration: none;
+  }
+
+  .prereqs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0 1.5rem;
+  }
+
+  .misconceptions {
+    margin: 0;
+  }
+
+  .misconception + .misconception {
+    margin-top: 1rem;
+  }
+
+  .misconception dt {
+    font-weight: 650;
+  }
+
+  .misconception dd {
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+  }
+
+  .modules {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .module {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    padding: 1.1rem 1.25rem;
+  }
+
+  .module__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .module__title {
+    margin: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .module__index {
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .module__rationale {
+    color: var(--text-muted);
+    font-size: 0.94rem;
+  }
+
+  .module__label {
+    margin: 0.9rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .lessons {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .lesson-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lesson-row a {
+    font-weight: 550;
+  }
+
+  .lesson-row__meta {
+    margin-left: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+</style>

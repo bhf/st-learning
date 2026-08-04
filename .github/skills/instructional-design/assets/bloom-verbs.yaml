@@ -1,0 +1,126 @@
+# Bloom verb data. Single source of truth for both the reference documentation
+# and the course-state validator. Edit here, never in the prose.
+#
+# A verb may legitimately sit at more than one level depending on the task, so
+# verbs are allowed to appear under several levels. The validator accepts an
+# outcome when its declared bloom level is one of the levels listing that verb.
+#
+# Both -ise and -ize spellings are listed where they differ, so that neither
+# British nor American spelling produces a false failure.
+
+schema_version: 1
+
+levels:
+  remember:
+    definition: Retrieve a fact from memory without transforming it
+    verbs:
+      - define
+      - identify
+      - label
+      - list
+      - match
+      - name
+      - outline
+      - recall
+      - recognise
+      - recognize
+      - repeat
+      - select
+      - state
+
+  understand:
+    definition: Explain an idea in your own terms
+    verbs:
+      - classify
+      - compare
+      - describe
+      - exemplify
+      - explain
+      - illustrate
+      - infer
+      - interpret
+      - paraphrase
+      - restate
+      - summarise
+      - summarize
+      - translate
+
+  apply:
+    definition: Use a procedure in a new but familiar situation
+    verbs:
+      - apply
+      - calculate
+      - configure
+      - demonstrate
+      - execute
+      - implement
+      - modify
+      - predict
+      - produce
+      - select
+      - solve
+      - use
+
+  analyze:
+    definition: Break something into parts and show how the parts relate
+    verbs:
+      - analyse
+      - analyze
+      - attribute
+      - compare
+      - contrast
+      - deconstruct
+      - diagnose
+      - differentiate
+      - distinguish
+      - examine
+      - organise
+      - organize
+      - trace
+
+  evaluate:
+    definition: Judge against criteria and defend the judgement
+    verbs:
+      - appraise
+      - argue
+      - assess
+      - critique
+      - defend
+      - evaluate
+      - judge
+      - justify
+      - prioritise
+      - prioritize
+      - recommend
+      - validate
+      - weigh
+
+  create:
+    definition: Assemble parts into something new
+    verbs:
+      - assemble
+      - author
+      - compose
+      - construct
+      - create
+      - design
+      - devise
+      - formulate
+      - generate
+      - plan
+      - prototype
+      - synthesise
+      - synthesize
+
+# Verbs that describe an internal state rather than observable behaviour.
+# An outcome may never start with one of these.
+banned:
+  - appreciate
+  - believe
+  - comprehend
+  - grasp
+  - know
+  - learn
+  - realise
+  - realize
+  - understand

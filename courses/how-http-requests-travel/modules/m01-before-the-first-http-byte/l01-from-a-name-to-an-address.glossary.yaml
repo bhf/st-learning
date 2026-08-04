@@ -1,0 +1,34 @@
+schema_version: 1
+
+lesson: m01-l01
+
+terms:
+  - term: hostname
+    definition: >-
+      The name in a URL that stands for a machine or service, such as the `example.com` in
+      `https://example.com/`
+    aliases: []
+
+  - term: IP address
+    definition: >-
+      The numeric identifier of a machine on a network, such as `192.0.2.10`, and what a
+      client actually sends to
+    aliases: []
+
+  - term: record
+    definition: >-
+      One entry in the answer a resolver returns, pairing a hostname with a single value such
+      as an IP address and carrying a TTL
+    aliases: []
+
+  - term: resolver
+    definition: >-
+      The service a machine asks to turn a hostname into records, chosen by the machine's
+      configuration rather than by the hostname
+    aliases: []
+
+  - term: TTL
+    definition: >-
+      The number of seconds a record may be reused before a client has to ask a resolver for
+      it again
+    aliases: []

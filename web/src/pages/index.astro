@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CourseProgressBar from '../components/CourseProgressBar.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import { flattenLessons, getAllCourses } from '../lib/courses';
+import { formatMinutes, plural } from '../lib/format';
+
+const courses = getAllCourses();
+---
+
+<BaseLayout title="Course library" wide>
+  <header style="padding-top: 2.5rem">
+    <h1>Course library</h1>
+    <p class="lede">
+      {
+        courses.length === 0
+          ? 'No courses found yet. Generate one with the authoring pipeline and it will appear here.'
+          : `${plural(courses.length, 'course')} in the courses directory.`
+      }
+    </p>
+  </header>
+
+  {
+    courses.length > 0 && (
+      <ul class="card-grid">
+        {courses.map((course) => {
+          const lessonIds = flattenLessons(course).map((lesson) => lesson.id);
+          const duration = formatMinutes(course.totalMinutes);
+          return (
+            <li class="card">
+              <div class="badge-row">
+                <StatusBadge status={course.status} />
+                {course.hasStale && <span class="badge badge--warn">has stale artefacts</span>}
+              </div>
+              <h2>
+                <a href={course.href}>{course.title}</a>
+              </h2>
+              {course.subtitle && <p class="card__subtitle">{course.subtitle}</p>}
+              <ul class="card__meta">
+                {course.audience?.experience && <li>{course.audience.experience}</li>}
+                <li>{plural(course.modules.length, 'module')}</li>
+                <li>{plural(course.lessonCount, 'lesson')}</li>
+                {duration && <li>{duration}</li>}
+              </ul>
+              {lessonIds.length > 0 && (
+                <CourseProgressBar courseSlug={course.slug} lessonIds={lessonIds} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+</BaseLayout>

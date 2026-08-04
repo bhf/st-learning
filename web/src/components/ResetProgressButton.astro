@@ -1,0 +1,53 @@
+---
+/**
+ * Clears the locally stored progress for one course. Appears only once there is
+ * something to clear.
+ */
+interface Props {
+  courseSlug: string;
+  lessonIds: string[];
+}
+
+const { courseSlug, lessonIds } = Astro.props;
+---
+
+<progress-reset data-course={courseSlug} data-lessons={JSON.stringify(lessonIds)} hidden>
+  <button type="button" class="button button--quiet">Reset my progress for this course</button>
+</progress-reset>
+
+<style>
+  progress-reset[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { countCompleted, onProgressChange, resetCourse } from '../scripts/progress';
+
+  class ProgressReset extends HTMLElement {
+    connectedCallback() {
+      const courseSlug = this.dataset.course;
+      const button = this.querySelector<HTMLButtonElement>('button');
+      if (!courseSlug || !button) return;
+
+      let lessonIds: string[] = [];
+      try {
+        lessonIds = JSON.parse(this.dataset.lessons ?? '[]');
+      } catch {
+        return;
+      }
+
+      onProgressChange(() => {
+        this.hidden = countCompleted(courseSlug, lessonIds) === 0;
+      });
+
+      button.addEventListener('click', () => {
+        resetCourse(courseSlug);
+      });
+    }
+  }
+
+  if (!customElements.get('progress-reset')) {
+    customElements.define('progress-reset', ProgressReset);
+  }
+</script>

@@ -1,0 +1,25 @@
+{
+  "name": "st-course-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only web viewer for the courses produced by the authoring pipeline.",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "^0.3.5",
+    "astro": "^7.1.6",
+    "mermaid": "^11.16.0",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/node": "^26.1.2",
+    "typescript": "^6.0.3"
+  }
+}

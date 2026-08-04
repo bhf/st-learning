@@ -1,0 +1,32 @@
+schema_version: 1
+
+course:
+  slug: # lowercase-hyphenated, matches the folder name
+  title:
+  subtitle:
+  language: en
+  status: draft # draft | planned | authored
+  created: # YYYY-MM-DD
+  updated: # YYYY-MM-DD
+
+artefacts:
+  audience: { path: audience.yaml, status: missing }
+  curriculum: { path: curriculum.yaml, status: missing }
+  outcomes: { path: outcomes.yaml, status: missing }
+  assessment: { path: assessment.yaml, status: missing }
+  project: { path: project.yaml, status: missing }
+  glossary: { path: glossary.yaml, status: missing }
+
+# Populated by the curriculum designer. Empty until then.
+modules: []
+# - id: m01
+#   slug: foundations
+#   title: Foundations
+#   lessons:
+#     - id: m01-l01
+#       slug: what-is-x
+#       title: What is X?
+#       plan:      { path: modules/m01-foundations/l01-what-is-x.plan.yaml,      status: missing }
+#       content:   { path: modules/m01-foundations/l01-what-is-x.md,             status: missing }
+#       exercises: { path: modules/m01-foundations/l01-what-is-x.exercises.yaml, status: missing }
+#       quiz:      { path: modules/m01-foundations/l01-what-is-x.quiz.yaml,      status: missing }

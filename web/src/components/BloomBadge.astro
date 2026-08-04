@@ -1,0 +1,30 @@
+---
+/**
+ * Bloom taxonomy level shown next to an outcome.
+ *
+ * The level is spelled out rather than encoded as a colour, so it still reads
+ * correctly without colour perception.
+ */
+interface Props {
+  bloom?: string | null;
+}
+
+const { bloom } = Astro.props;
+
+const TONE: Record<string, string> = {
+  remember: 'badge',
+  understand: 'badge',
+  apply: 'badge badge--accent',
+  analyze: 'badge badge--accent',
+  evaluate: 'badge badge--warn',
+  create: 'badge badge--warn',
+};
+---
+
+{
+  bloom && (
+    <span class={TONE[bloom] ?? 'badge'} title={`Bloom level: ${bloom}`}>
+      {bloom}
+    </span>
+  )
+}

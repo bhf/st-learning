@@ -1,0 +1,121 @@
+schema_version: 1
+
+terms:
+  - term: certificate
+    definition: >-
+      A file naming a hostname and carrying a signature from another party, which the server
+      can only use if it holds the matching private key
+    first_used: m01-l03
+    aliases: []
+
+  - term: certificate authority
+    definition: >-
+      The party whose signature on a certificate vouches that the named hostname belongs to
+      whoever holds the matching private key
+    first_used: m01-l03
+    aliases: []
+
+  - term: chunked encoding
+    definition: >-
+      A way of ending a body the sender could not measure in advance, in which each piece
+      announces its size and a zero-length chunk ends it
+    first_used: m02-l01
+    aliases: []
+
+  - term: Content-Length
+    definition: >-
+      A header field stating how many bytes of body follow the header block, which the
+      sender could only write if it counted before sending
+    first_used: m02-l01
+    aliases: []
+
+  - term: handshake
+    definition: >-
+      A short exchange that settles something between two parties before the traffic it
+      protects begins
+    first_used: m01-l03
+    aliases: []
+
+  - term: header field
+    definition: >-
+      One line of the block after the start line, written as a name, a colon and a value,
+      carrying one assertion by whoever sent it
+    first_used: m02-l01
+    aliases: []
+
+  - term: hostname
+    definition: >-
+      The name in a URL that stands for a machine or service, such as the `example.com` in
+      `https://example.com/`
+    first_used: m01-l01
+    aliases: []
+
+  - term: IP address
+    definition: >-
+      The numeric identifier of a machine on a network, such as `192.0.2.10`, and what a
+      client actually sends to
+    first_used: m01-l01
+    aliases: []
+
+  - term: port
+    definition: >-
+      A number that identifies which listener at an address a connection is opened to, so one
+      machine can hold many of them at once
+    first_used: m01-l02
+    aliases: []
+
+  - term: record
+    definition: >-
+      One entry in the answer a resolver returns, pairing a hostname with a single value such
+      as an IP address and carrying a TTL
+    first_used: m01-l01
+    aliases: []
+
+  - term: resolver
+    definition: >-
+      The service a machine asks to turn a hostname into records, chosen by the machine's
+      configuration rather than by the hostname
+    first_used: m01-l01
+    aliases: []
+
+  - term: SNI
+    definition: >-
+      Server Name Indication, the hostname the client states in the clear at the start of the
+      handshake so the server knows which certificate to present
+    first_used: m01-l03
+    aliases: []
+
+  - term: socket
+    definition: >-
+      One end of a connection as the operating system holds it, identified by the local
+      address and port it occupies
+    first_used: m01-l02
+    aliases: []
+
+  - term: start line
+    definition: >-
+      The first line of an HTTP message, carrying the method and path in a request, and the
+      protocol version, status code and reason phrase in a response
+    first_used: m02-l01
+    aliases: []
+
+  - term: status line
+    definition: >-
+      The start line of a response, the one line that states the protocol version, the
+      status code, and the reason phrase that follows it
+    first_used: m02-l01
+    aliases: []
+
+  - term: TCP connection
+    definition: >-
+      A two-way channel between a client and a server, opened between an address and port at
+      each end and completed before any data travels over it
+    first_used: m01-l02
+    aliases: []
+
+  - term: TTL
+    definition: >-
+      The number of seconds a record may be reused before a client has to ask a resolver for
+      it again
+    first_used: m01-l01
+    aliases: []

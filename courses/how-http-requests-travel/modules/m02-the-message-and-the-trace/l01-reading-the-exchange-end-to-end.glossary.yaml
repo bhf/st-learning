@@ -1,0 +1,29 @@
+schema_version: 1
+
+lesson: m02-l01
+terms:
+  - term: chunked encoding
+    definition: >-
+      A way of ending a body the sender could not measure in advance, in which each piece
+      announces its size and a zero-length chunk ends it
+    aliases: []
+  - term: Content-Length
+    definition: >-
+      A header field stating how many bytes of body follow the header block, which the
+      sender could only write if it counted before sending
+    aliases: []
+  - term: header field
+    definition: >-
+      One line of the block after the start line, written as a name, a colon and a value,
+      carrying one assertion by whoever sent it
+    aliases: []
+  - term: start line
+    definition: >-
+      The first line of an HTTP message, carrying the method and path in a request, and the
+      protocol version, status code and reason phrase in a response
+    aliases: []
+  - term: status line
+    definition: >-
+      The start line of a response, the one line that states the protocol version, the
+      status code, and the reason phrase that follows it
+    aliases: []

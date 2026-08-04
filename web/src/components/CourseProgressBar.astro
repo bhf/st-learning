@@ -1,0 +1,102 @@
+---
+/**
+ * Completion bar for a course, filled in from `localStorage` on the client.
+ *
+ * Hidden until the script runs so a browser without JavaScript sees nothing
+ * rather than a permanently empty bar.
+ */
+interface Props {
+  courseSlug: string;
+  lessonIds: string[];
+}
+
+const { courseSlug, lessonIds } = Astro.props;
+---
+
+<course-progress
+  data-course={courseSlug}
+  data-lessons={JSON.stringify(lessonIds)}
+  hidden
+>
+  <div class="progress">
+    <div class="progress__track">
+      <div class="progress__fill" style="width: 0%"></div>
+    </div>
+    <p class="progress__label"></p>
+  </div>
+</course-progress>
+
+<style>
+  course-progress[hidden] {
+    display: none;
+  }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .progress__track {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .progress__fill {
+    height: 100%;
+    background: var(--good);
+    transition: width 150ms ease-out;
+  }
+
+  .progress__label {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  import { countCompleted, onProgressChange } from '../scripts/progress';
+
+  class CourseProgress extends HTMLElement {
+    connectedCallback() {
+      const courseSlug = this.dataset.course;
+      if (!courseSlug) return;
+
+      let lessonIds: string[] = [];
+      try {
+        lessonIds = JSON.parse(this.dataset.lessons ?? '[]');
+      } catch {
+        return;
+      }
+      if (lessonIds.length === 0) return;
+
+      const fill = this.querySelector<HTMLElement>('.progress__fill');
+      const label = this.querySelector<HTMLElement>('.progress__label');
+      const track = this.querySelector<HTMLElement>('.progress__track');
+      if (!fill || !label || !track) return;
+
+      track.setAttribute('role', 'progressbar');
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', String(lessonIds.length));
+
+      onProgressChange(() => {
+        const done = countCompleted(courseSlug, lessonIds);
+        fill.style.width = `${(done / lessonIds.length) * 100}%`;
+        label.textContent = `${done} of ${lessonIds.length} done`;
+        track.setAttribute('aria-valuenow', String(done));
+        track.setAttribute('aria-label', `${done} of ${lessonIds.length} lessons complete`);
+        this.hidden = false;
+      });
+    }
+  }
+
+  if (!customElements.get('course-progress')) {
+    customElements.define('course-progress', CourseProgress);
+  }
+</script>

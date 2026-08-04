@@ -1,0 +1,461 @@
+schema_version: 1
+
+lesson: m02-l01
+
+# Only `m02-l01-o4` and `m02-l01-o5` are at `apply` or above, so only those two carry
+# exercises. `o1`, `o2` and `o3` are all `understand` and belong to the quiz.
+#
+# Every transcript below is supplied rather than captured live. A learner cannot make a
+# public endpoint fail on demand in four different ways, and a live capture drifts between
+# the day this was written and the day it is read. The one live run asked for is `x2`, and
+# its success criteria turn on nothing that varies between endpoints.
+#
+# Every `curl` command carries `--http1.1`. Without it a modern public endpoint negotiates
+# HTTP/2 and returns a message with none of the framing this lesson teaches, which would
+# make the exercise unanswerable for a reason that teaches nothing.
+
+exercises:
+  - id: m02-l01-x1
+    exercises: m02-l01-o4
+    kind: analysis
+    estimated_minutes: 15
+    setup: |-
+      One complete verbose transcript of a successful HTTPS request, printed whole and with
+      every prefix intact. Nothing has been marked up. You need nothing else and no network.
+
+      ```
+      $ curl --http1.1 -v https://api.example.org/health
+      * Host api.example.org:443 was resolved.
+      * IPv4: 203.0.113.7
+      *   Trying 203.0.113.7:443...
+      * Connected to api.example.org (203.0.113.7) port 443
+      * ALPN: curl offers http/1.1
+      * TLSv1.3 (OUT), TLS handshake, Client hello (1):
+      * TLSv1.3 (IN), TLS handshake, Server hello (2):
+      * TLSv1.3 (IN), TLS handshake, Certificate (11):
+      * TLSv1.3 (OUT), TLS handshake, Finished (20):
+      * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+      * Server certificate:
+      *  subject: CN=api.example.org
+      *  issuer: C=US; O=Example Trust Services; CN=Example Trust RSA G2
+      *  SSL certificate verify ok.
+      * using HTTP/1.1
+      > GET /health HTTP/1.1
+      > Host: api.example.org
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      < Content-Type: text/plain; charset=utf-8
+      < Date: Mon, 03 Aug 2026 09:12:44 GMT
+      < Content-Length: 22
+      <
+      service is running: ok
+      * Connection #0 to host api.example.org left intact
+      ```
+    task: |-
+      A colleague hands you this transcript and says the request went through, so there is
+      nothing in it to look at. They are right that it succeeded. They are wrong about the
+      second part.
+
+      Divide the transcript into four stretches, one per stage. Write down the first and the
+      last line of each stretch.
+
+      Then, for each of the first three stages, name in one sentence what it produced that
+      the stage after it could not have begun without. Three stages, three hand-offs.
+
+      Now work inside the fourth stretch alone. Put a mark on the start line of the request,
+      a mark on the status line of the response, and a mark on the line where the response's
+      header field block ends. For each mark, say what you read to place it there.
+
+      You are not being asked whether anything went wrong. Nothing did. You are being asked
+      what each stage put on the table for the next one.
+    hints:
+      - >-
+        The lines in each stretch are about a different subject from the lines in the one
+        before. Read down the transcript once and mark only where the subject changes.
+      - >-
+        A hand-off is a value, not a summary. Look for something named at the end of one
+        stretch that reappears at the start of the next.
+      - >-
+        Three of the four stages announce their result on a line beginning `*`. The fourth
+        announces itself by changing prefix.
+      - >-
+        For the three marks inside the fourth stretch, one of them does not sit on a line you
+        would call content. Ask what the receiver reads to know the header fields have
+        stopped, rather than what the body looks like when it starts.
+    solution: |-
+      **The four stretches.**
+
+      Resolution runs from `* Host api.example.org:443 was resolved.` to `* IPv4:
+      203.0.113.7`. The hostname went to a resolver and one record came back.
+
+      Connection runs from `*   Trying 203.0.113.7:443...` to `* Connected to
+      api.example.org (203.0.113.7) port 443`. A TCP connection was opened to that IP
+      address and that port.
+
+      The handshake runs from `* ALPN: curl offers http/1.1` to `*  SSL certificate verify
+      ok.`. The peer presented a certificate, the client checked it against a certificate
+      authority it already carried, and a protected channel came out of it.
+
+      The HTTP exchange runs from `> GET /health HTTP/1.1` to `service is running: ok`. The
+      trailing `* Connection #0 to host api.example.org left intact` is curl narrating what
+      it did with the socket afterwards, so it belongs to no stage.
+
+      **The three hand-offs.**
+
+      Resolution handed the connection an IP address. Without `203.0.113.7` there is nothing
+      to open a connection to, and the `Trying` line could not have been printed.
+
+      The connection handed the handshake a path to the peer. A handshake is an exchange of
+      messages, so it needs a TCP connection already carrying them before its first message
+      can go anywhere.
+
+      The handshake handed the exchange a protected channel. The request could not be sent
+      until there was something to send it through that satisfied the scheme in the URL.
+
+      **The three marks inside the fourth stretch.**
+
+      The start line of the request is `> GET /health HTTP/1.1`. It is the first line of the
+      sent block, and it is where the method, the path and the version sit.
+
+      The status line of the response is `< HTTP/1.1 200 OK`. It is the response's start
+      line — the same position, under the name the response's instance of it carries.
+
+      The header field block ends at the `<` line with nothing after the prefix. That empty
+      line is the mark, not the appearance of `service is running: ok` beneath it. The body
+      happens to be readable text here; had it been readable text in the middle of the
+      header block, it would still have been a header field. The empty line is what ends the
+      block, and it is the only thing that does.
+    success_criteria: |-
+      Assigns every line of the transcript to one of the four stages, with the boundaries at
+      `*   Trying`, at `* ALPN` or the first handshake line, and at `> GET`. Naming the
+      trailing connection-reuse line as curl's own narration rather than a fifth stage is
+      correct and not required.
+
+      Names all three hand-offs as things produced and passed on: an IP address from
+      resolution, a connection to the peer from the connection stage, a protected channel
+      from the handshake. A stage-by-stage summary with no hand-off named in it does not
+      meet this — the hand-offs are what makes the reading a trace rather than a list.
+
+      Places the start line at `> GET /health HTTP/1.1` and the status line at `< HTTP/1.1
+      200 OK`, and says that the status line is the response's start line rather than a
+      different kind of line.
+
+      Places the end of the header field block at the empty `<` line, and names that empty
+      line as what marks it. An answer placing the mark at the first line that looks like
+      body content does not meet this, even if the mark lands in the right place.
+    # This is close to the lesson's own trace section by design. What makes it a different
+    # task is that the lesson works the first two stretches and hands over the last two;
+    # here nothing is worked, the marks inside the fourth stretch are new, and the learner
+    # produces all three hand-offs rather than the two the lesson left open.
+
+  - id: m02-l01-x2
+    exercises: m02-l01-o4
+    kind: hands_on
+    estimated_minutes: 12
+    setup: |-
+      A Linux shell with `curl` and an endpoint you can reach. No root, and no second host.
+
+      Supplied with this exercise are two captured responses, taken from one endpoint on the
+      same afternoon. Use them for the last part of the task. If you have no network at all,
+      you can still do the whole of the last part from these two alone — say that is what you
+      did.
+
+      Capture 1:
+
+      ```
+      < HTTP/1.1 200 OK
+      < Content-Type: application/json
+      < Content-Length: 48
+      <
+      {"status":"ok","checked":"2026-08-03T09:12:44Z"}
+      ```
+
+      Capture 2, taken with `curl --http1.1 --raw -v` so that the framing curl normally
+      removes for you is still on screen:
+
+      ```
+      < HTTP/1.1 200 OK
+      < Content-Type: application/json
+      < Transfer-Encoding: chunked
+      <
+      19
+      {"status":"ok","events":[
+      21
+      {"at":"09:12:44","kind":"deploy"}
+      2
+      ]}
+      0
+
+      ```
+    task: |-
+      The trace you read last was someone else's, and someone else had already decided where
+      it was interesting. This one is yours, and nothing in it is marked.
+
+      Pick any public HTTPS endpoint and run `curl --http1.1 -v` against it. Keep the flag.
+      Without it your client will very likely negotiate HTTP/2, and what comes back will not
+      carry the delimiters you are about to go looking for.
+
+      From your own output, settle two things.
+
+      First, find where the handshake stops and the HTTP exchange begins. Say what the
+      handshake produced that the exchange could not have started without, and name the line
+      you read the boundary off.
+
+      Second, establish how your response body ended. Not where it stopped scrolling — what
+      told your client the body was complete.
+
+      Then turn to the two captures above. One of them ended its body the way yours did. Say
+      which, and say what would have had to be different about the server's position when it
+      began writing for your response to have matched the other one instead.
+    hints:
+      - >-
+        The boundary you want is a change of prefix, not a change of wording. Everything
+        before it is curl narrating; the line after it is the first thing curl sent.
+      - >-
+        Your response ended somewhere, and the receiver did not guess. Read the received
+        header block again and ask which single field is about the body rather than about
+        the content in it.
+      - >-
+        The two captures differ in one field and in what appears under the empty line. Read
+        the numbers in capture 2 as counts of the line beneath each, and read the last one as
+        a count too.
+      - >-
+        The question is not which delimiter is better. It is what the server could and could
+        not have known at the moment it started writing.
+    solution: |-
+      **The boundary.** The handshake's lines all begin `*` and the exchange opens with the
+      first `>` line — your request's start line, something like `> GET / HTTP/1.1`. The last
+      handshake line will be curl reporting the connection is using TLS and the certificate
+      verified. What the handshake produced is a protected channel: until it existed there
+      was nothing the request could be sent through, because the scheme in the URL committed
+      the client to sending it encrypted.
+
+      **How your body ended.** One of two answers is correct, and which one you got depends
+      on the endpoint you picked.
+
+      If your received header block carried `Content-Length`, the body ended after exactly
+      that many bytes. The server stated a number before it sent a single byte of body, and
+      your client counted down to it.
+
+      If your received header block carried `Transfer-Encoding: chunked` instead, the body
+      ended at a zero-length chunk. Note that curl reassembles chunked encoding for you, so
+      the pieces are not on screen unless you asked for `--raw` — the header field is your
+      evidence either way.
+
+      **The comparison.** Capture 1 uses `Content-Length`; its value is 48 and the body under
+      the empty line is 48 bytes. Capture 2 uses chunked encoding; each piece is preceded by
+      its own length in hexadecimal — `19` is 25 bytes, `21` is 33, `2` is 2 — and the `0`
+      is the zero-length chunk that ends it.
+
+      What separates them is not size. It is what the server knew when it began writing. The
+      server behind capture 1 had the whole body in hand and could count it. The server
+      behind capture 2 was producing the body as it went, so it could not state a total in
+      advance and announced each piece instead. For your own response to have matched the
+      other capture, the server would have had to be in the opposite position — holding a
+      finished body it could measure, or streaming one it could not.
+    success_criteria: |-
+      Reports a run made with `--http1.1`. Names the boundary between the handshake and the
+      exchange as the first `>` line and quotes it from their own output. States that the
+      handshake produced a protected channel the exchange needed, rather than restating that
+      TLS completed.
+
+      Names, from their own received header block, either `Content-Length` or chunked
+      encoding as what ended the body, and matches that to whichever capture used the same
+      one. Either answer is correct; what is not correct is naming the end of the output as
+      the end of the body.
+
+      States that the difference between the two captures is what the sender knew when it
+      began writing, and not how large the body turned out to be. An answer that ranks one
+      delimiter as more modern, more efficient or more correct than the other does not meet
+      this.
+
+      For capture 2, identifies the zero-length chunk as the terminator rather than the last
+      line carrying text.
+
+  - id: m02-l01-x3
+    exercises: m02-l01-o5
+    kind: analysis
+    estimated_minutes: 20
+    setup: |-
+      Four transcripts, labelled A to D, supplied whole. Every one of them is a run that did
+      not return what was wanted. One broke at each of the four stages, and no stage appears
+      twice. You need no network and no second machine; everything you need to decide is on
+      the page.
+
+      **Run A**
+
+      ```
+      $ curl --http1.1 -v https://reports.example.org/daily
+      * Could not resolve host: reports.example.org
+      * Closing connection
+      curl: (6) Could not resolve host: reports.example.org
+      ```
+
+      **Run B**
+
+      ```
+      $ curl --http1.1 -v https://api.example.org:8443/health
+      * Host api.example.org:8443 was resolved.
+      * IPv4: 203.0.113.7
+      *   Trying 203.0.113.7:8443...
+      * connect to 203.0.113.7 port 8443 failed: Connection refused
+      * Failed to connect to api.example.org port 8443 after 21 ms: Connection refused
+      * Closing connection
+      curl: (7) Failed to connect to api.example.org port 8443 after 21 ms: Connection refused
+      ```
+
+      **Run C**
+
+      ```
+      $ curl --http1.1 -v https://internal.example.org/health
+      * Host internal.example.org:443 was resolved.
+      * IPv4: 203.0.113.19
+      *   Trying 203.0.113.19:443...
+      * Connected to internal.example.org (203.0.113.19) port 443
+      * ALPN: curl offers http/1.1
+      * TLSv1.3 (OUT), TLS handshake, Client hello (1):
+      * TLSv1.3 (IN), TLS handshake, Server hello (2):
+      * TLSv1.3 (IN), TLS handshake, Certificate (11):
+      * TLSv1.3 (OUT), TLS alert, unknown CA (560):
+      * SSL certificate problem: unable to get local issuer certificate
+      * Closing connection
+      curl: (60) SSL certificate problem: unable to get local issuer certificate
+      ```
+
+      **Run D**
+
+      ```
+      $ curl --http1.1 -v https://api.example.org/v1/orders
+      * Host api.example.org:443 was resolved.
+      * IPv4: 203.0.113.7
+      *   Trying 203.0.113.7:443...
+      * Connected to api.example.org (203.0.113.7) port 443
+      * ALPN: curl offers http/1.1
+      * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+      * Server certificate:
+      *  subject: CN=api.example.org
+      *  issuer: C=US; O=Example Trust Services; CN=Example Trust RSA G2
+      *  SSL certificate verify ok.
+      > GET /v1/orders HTTP/1.1
+      > Host: api.example.org
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 503 Service Unavailable
+      < Content-Type: text/plain
+      < Retry-After: 120
+      < Content-Length: 20
+      <
+      upstream unavailable
+      * Connection #0 to host api.example.org left intact
+      ```
+    task: |-
+      Four tickets land at once, each with one of these transcripts pasted into it and the
+      same sentence underneath: "the server is down". You have four runs and four stages, and
+      the tickets are your only evidence. Nobody is going to give you access to any of these
+      hosts.
+
+      For each run, write three things down.
+
+      First, the stage that produced the outcome. Second, your evidence — and it has to be one
+      of two things: a line you quote from that transcript, or a named absence. A named
+      absence is something a run that got one stage further would certainly have printed, and
+      this one did not. Third, what the transcript rules out.
+
+      One of the four came back with a status code. For that one, add two sentences: what the
+      arrival of that code establishes about the stages before it, and whether the code on its
+      own names the stage that produced the outcome.
+
+      Then settle the sentence in the tickets. "The server is down" is not an attribution for
+      any of the four. Say why not, in one line.
+
+      This is the first time in the course the four signatures have been held against each
+      other. Each was taught alone so that this comparison would be the thing that joins them.
+    hints:
+      - >-
+        Do not start with what broke. Start with how far each run got. The stage that
+        produced the outcome is the one after the last stage that clearly finished.
+      - >-
+        A run's last line tells you where it stopped. The lines it never printed tell you what
+        it never reached, and that is evidence you are allowed to cite.
+      - >-
+        Only one of the four contains a `>` block. Ask what must already have happened for a
+        client to have had anything to send at all.
+      - >-
+        For the run carrying a status code, there are two separate questions and they have
+        different answers: how far did the run get, and what did the server say once it got
+        there. Answering the second does not answer the first.
+    solution: |-
+      **Run A — resolution.** The evidence is the line `* Could not resolve host:
+      reports.example.org`. The absence is as strong: no address appears anywhere in the
+      output, and there is no `Trying` line, because curl had nothing to try. This rules out
+      every later stage. No connection was attempted, no handshake began, and the server —
+      whichever machine that would have been — saw nothing at all.
+
+      **Run B — connection.** The evidence is `* connect to 203.0.113.7 port 8443 failed:
+      Connection refused`. Resolution is ruled out as the culprit by a line above it: `* IPv4:
+      203.0.113.7` shows an address came back, so the resolver answered. The named absence
+      rules out everything after: there is no handshake line, no certificate, and no `>`
+      block, so nothing was ever sent. A refusal is also an answer from the far end — something
+      replied that nothing is listening on that port — which is a different result from silence.
+
+      **Run C — the TLS handshake.** The evidence is `* SSL certificate problem: unable to get
+      local issuer certificate`. Two stages are ruled out by lines: `* IPv4: 203.0.113.19`
+      shows resolution answered, and `* Connected to internal.example.org (203.0.113.19) port
+      443` shows the TCP connection was established. That second line matters more than it
+      looks: a handshake is messages passed between two ends, so it cannot have started
+      without a connection already carrying them. The absence rules out the last stage —
+      there is no `>` block and no `<` block, so no HTTP message was exchanged in either
+      direction. Note what the transcript does not say. It does not say the certificate is
+      forged or the host is hostile. It says this client could not build a chain from the
+      presented certificate to a certificate authority it already carried.
+
+      **Run D — the HTTP exchange.** The evidence is the status line `< HTTP/1.1 503 Service
+      Unavailable`.
+
+      Its arrival is the interesting part, and it does two separate jobs. As evidence about
+      the earlier stages, a status line cannot exist unless resolution returned an address,
+      a connection was opened to it, and the handshake produced the channel the message
+      travelled through. All three completed, and the transcript proves it without needing a
+      single line of its own to say so. As an answer to the ticket, the code names nothing
+      about which stage produced the outcome — it is the server's claim about the request it
+      received, made after every stage had already succeeded. Here the server is asserting it
+      is presently unable to serve the request, and `Retry-After: 120` is it asking for a
+      later attempt.
+
+      **The tickets.** "The server is down" fits none of the four. In run A no server was ever
+      identified, so there is no server the claim could be about. In run B something answered
+      immediately, which is the opposite of down. In run C the far end was reachable and
+      presented a certificate. And in run D the server was up enough to accept a connection,
+      complete a handshake, parse the request and compose a reply saying so. The phrase names
+      no stage and quotes no line, which is why it survives every one of these transcripts
+      without being true of any.
+    success_criteria: |-
+      Names a stage for each of the four runs, with resolution, connection, the TLS handshake
+      and the HTTP exchange each used exactly once.
+
+      Supplies evidence for every one of the four, and that evidence is either a line quoted
+      from that transcript or a named absence — a specific thing a run reaching the next stage
+      would have printed. A verdict carrying the right stage and no evidence does not meet
+      this, and neither does evidence supplied for three runs and not the fourth.
+
+      For run A, cites the resolution-failure line, or the absence of any address and any
+      connection attempt.
+
+      For run B, cites the refusal line, or the absence of any handshake, certificate or sent
+      line beneath an address curl reported trying. Names the returned address as what rules
+      resolution out.
+
+      For run C, cites the certificate line curl printed, and names the connection line as
+      what establishes that resolution and connection both completed. Also names the absence
+      of any sent or received HTTP line as what rules out the exchange.
+
+      For run D, cites the status line, states that its arrival is itself evidence that
+      resolution, connection and the handshake all completed, and states that the code alone
+      does not name the stage that produced the outcome. Attributing run D to the server being
+      down, without that reasoning, does not meet this.
+
+      States, for the tickets, that "the server is down" names no stage and cites no line, and
+      gives at least two of the four runs as cases it is false for.

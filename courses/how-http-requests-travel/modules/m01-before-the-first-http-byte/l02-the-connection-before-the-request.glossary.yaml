@@ -1,0 +1,22 @@
+schema_version: 1
+
+lesson: m01-l02
+
+terms:
+  - term: port
+    definition: >-
+      A number that identifies which listener at an address a connection is opened to, so one
+      machine can hold many of them at once
+    aliases: []
+
+  - term: socket
+    definition: >-
+      One end of a connection as the operating system holds it, identified by the local
+      address and port it occupies
+    aliases: []
+
+  - term: TCP connection
+    definition: >-
+      A two-way channel between a client and a server, opened between an address and port at
+      each end and completed before any data travels over it
+    aliases: []

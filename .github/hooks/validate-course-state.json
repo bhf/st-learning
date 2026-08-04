@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "./.github/hooks/validate-course-state.sh",
+        "timeout": 30
+      }
+    ]
+  }
+}

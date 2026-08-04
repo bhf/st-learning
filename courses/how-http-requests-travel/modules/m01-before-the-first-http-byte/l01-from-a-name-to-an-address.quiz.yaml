@@ -1,0 +1,278 @@
+schema_version: 1
+
+lesson: m01-l01
+
+# Every transcript and every lookup below is supplied with the item. A public endpoint's
+# answers drift and it may negotiate a protocol this course does not teach, so an item
+# depending on a live result is unmarkable a week after it is written.
+
+items:
+  - id: m01-l01-q1
+    assesses: m01-l01-o1
+    bloom: remember
+    kind: multiple_choice
+    prompt: >-
+      You are pasting a `curl -v` transcript into a ticket. The colleague picking it up has
+      run `curl` for years and has never used `-v`, so they ask what the character at the
+      start of each line means. You write the note from memory, with the transcript out of
+      sight. Which note is right?
+    options:
+      - text: >-
+          `>` is a line that came back into curl, `<` is a line curl sent out, and `*` is
+          curl commenting on its own state.
+        correct: false
+        why_wrong: >-
+          The two arrows are the right idea the wrong way round. Read them pointing away
+          from curl rather than into your terminal: `>` is what curl sent, `<` is what came
+          back. Held the other way, every request in the transcript reads as a response.
+      - text: >-
+          `*` is a line the far end sent that is not part of the HTTP message, `>` is what
+          curl sent, and `<` is what came back.
+        correct: false
+        why_wrong: >-
+          This makes `*` a third direction, and it is not a direction at all. A `*` line is
+          curl narrating what it is doing, written by the program in front of you, with
+          nothing behind it that crossed the network.
+      - text: >-
+          `*` is curl commenting on its own state, `>` is what curl sent, and `<` is what
+          came back.
+        correct: true
+      - text: >-
+          `*` is curl commenting on its own state, `>` marks the headers of the exchange,
+          and `<` marks the body.
+        correct: false
+        why_wrong: >-
+          The prefixes sort the lines by where a line came from, not by which part of a
+          message it belongs to. Both the sent message and the received one have headers,
+          and each keeps its own direction character throughout.
+
+  - id: m01-l01-q2
+    assesses: m01-l01-o2
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      A colleague is reading this transcript over your shoulder.
+
+      ```text
+      $ curl -v --http1.1 https://shop.example.com/products
+      * Connected to shop.example.com (203.0.113.24) port 443
+      > GET /products HTTP/1.1
+      > Host: shop.example.com
+      < HTTP/1.1 200 OK
+      ```
+
+      They point at the second line and say that is the server introducing itself, and that
+      it is how curl found out which machine it was talking to. What is actually true of
+      that line?
+    options:
+      - text: >-
+          The far end sent it as soon as curl reached it, which is how the address in it
+          got there.
+        correct: false
+        why_wrong: >-
+          The content sounds like an introduction, so it is a fair guess — and the prefix
+          settles it against you. Anything the far end sent would arrive with `<` in front
+          of it. This line carries `*`, which curl puts only on sentences it wrote itself.
+      - text: >-
+          curl wrote the sentence out of state it already held. The address in it came from
+          the records its resolver returned, and no byte of the line crossed the network.
+        correct: true
+      - text: >-
+          It is curl printing the reply that came back from its resolver, so it is still
+          traffic — from the resolver rather than from the shop.
+        correct: false
+        why_wrong: >-
+          The resolver's reply is not printed here either. curl reports the one IP address
+          it picked, in a sentence of its own composition; where a value originally came
+          from does not change who wrote the line it appears in.
+      - text: >-
+          It is the opening line of the HTTP response, printed ahead of the status line.
+        correct: false
+        why_wrong: >-
+          The response starts at `HTTP/1.1 200 OK`, and every line of it is marked `<`. A
+          `*` line sits outside both messages rather than at the front of one.
+
+  - id: m01-l01-q3
+    assesses: m01-l01-o2
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      This request finished in about 300 milliseconds, and the lines below are the whole of
+      what it printed.
+
+      ```text
+      $ curl -v --http1.1 https://shop.example.com/products
+      * Connected to shop.example.com (203.0.113.24) port 443
+      > GET /products HTTP/1.1
+      > Host: shop.example.com
+      > User-Agent: curl/8.5.0
+      > Accept: */*
+      >
+      < HTTP/1.1 200 OK
+      < Content-Type: application/json
+      <
+      ```
+
+      A teammate calls this "everything that happened". Name one thing that certainly
+      happened inside those 300 milliseconds and appears nowhere above, and say what a
+      reader is looking at when they read a line beginning `*`.
+    success_criteria: >-
+      Names at least one event that took place and printed no line at all. The query this
+      client's resolver was sent, and the answer it returned, is the one this lesson names
+      in its own vocabulary; any other event the lesson listed as printing nothing also
+      counts. Then states that a `*` line is curl reporting its own state or its own
+      decision, rather than bytes it received. An answer that treats the printed lines as
+      the complete set of events, or that names only lines already visible above, does not
+      meet this.
+
+  - id: m01-l01-q4
+    assesses: m01-l01-o3
+    bloom: apply
+    kind: short_answer
+    prompt: |-
+      The answer below came back from the resolver a laptop is configured to use.
+
+      ```text
+      $ dig shop.example.com A
+
+      ;; QUESTION SECTION:
+      ;shop.example.com.            IN  A
+
+      ;; ANSWER SECTION:
+      shop.example.com.       57    IN  A   203.0.113.24
+      shop.example.com.       57    IN  A   203.0.113.91
+      ```
+
+      Write down four things, pointing at the strings themselves rather than describing the
+      output: the hostname that was asked about, the addresses that came back, how many
+      there are, and what the `57` on each answer line is.
+    success_criteria: >-
+      Identifies `shop.example.com` as the hostname asked about and locates it in the
+      question section rather than in the answer lines. Reads `203.0.113.24` and
+      `203.0.113.91` as the IP addresses returned, and gives the count as two. Names `57`
+      as the TTL of each record — how many seconds this answer may be reused before it is
+      fetched again. Naming the answer section as a whole, without picking out the
+      individual strings, does not meet this, and neither does reading the count off
+      anything other than the answer lines.
+
+  - id: m01-l01-q5
+    assesses: m01-l01-o4
+    bloom: understand
+    kind: multiple_choice
+    prompt: |-
+      Two engineers on different networks look up the same hostname within a minute of each
+      other and compare notes.
+
+      ```text
+      # engineer A
+      shop.example.com.       57    IN  A   203.0.113.24
+      shop.example.com.       57    IN  A   203.0.113.91
+
+      # engineer B
+      shop.example.com.       43    IN  A   198.51.100.7
+      ```
+
+      Engineer A says one of them must be looking at the wrong information. What is the
+      best response?
+    options:
+      - text: >-
+          Engineer B ran the lookup second, so theirs is the current answer and engineer A
+          is holding a record that has expired.
+        correct: false
+        why_wrong: >-
+          This ranks the two lookups, which only makes sense if there is one shared value
+          behind them that either can be out of date about. Nothing says the two asked the
+          same resolver, and two resolvers can answer differently at the same instant with
+          neither of them behind.
+      - text: >-
+          They cannot have asked about the same hostname. One hostname has one address, so
+          a difference this large means a typo or a different name.
+        correct: false
+        why_wrong: >-
+          A typo would show in the question line of each answer, and it is not what
+          produced this. A hostname is not a key with one value behind it — a lookup
+          returns a set of records, and which set you get depends on who you asked.
+      - text: >-
+          Both answers are genuine, but only one of the three addresses really serves the
+          site, so each engineer has to try them in turn to find the one that works.
+        correct: false
+        why_wrong: >-
+          Every address in an answer is one a client may pick, and curl picks one and
+          reaches the site. Treating the others as candidates to be filtered keeps the
+          single true address alive under a new name.
+      - text: >-
+          Neither is wrong. They asked different resolvers, and a resolver's answer is a
+          set of records that can legitimately differ by who asked, from where, and when
+          the last answer expired.
+        correct: true
+
+  - id: m01-l01-q6
+    assesses: m01-l01-o4
+    bloom: understand
+    kind: short_answer
+    prompt: |-
+      One engineer, one laptop, one resolver. They look the same hostname up twice, forty
+      minutes apart, and keep both answers.
+
+      ```text
+      # 09:14
+      shop.example.com.       57    IN  A   203.0.113.24
+
+      # 09:54
+      shop.example.com.       57    IN  A   198.51.100.7
+      ```
+
+      Nothing about the machine or its network changed in between, and the second lookup
+      went to the same resolver as the first. In two or three sentences, explain how both
+      answers can be correct, and say what the `57` has to do with it.
+    success_criteria: >-
+      States that neither answer is wrong and that the hostname has no one correct IP
+      address. Explains that the `57` is how long that record was good for, so it had
+      expired well before 09:54 and the resolver went and got an answer again — and that
+      the answer it got the second time was free to differ. An answer that calls the 09:14
+      lookup a mistake, or reads the change as the site having moved, gone down, or broken,
+      does not meet this.
+
+  - id: m01-l01-q7
+    assesses: m01-l01-o5
+    bloom: remember
+    kind: multiple_choice
+    prompt: |-
+      ```text
+      $ curl -v --http1.1 https://shop.example.invalid/products
+      * Could not resolve host: shop.example.invalid
+      curl: (6) Could not resolve host: shop.example.invalid
+      ```
+
+      A teammate looks at this and says the shop is down. Which account of the transcript
+      is right?
+    options:
+      - text: >-
+          The `* Could not resolve host` line is curl saying the name gave it no address.
+          Nothing appears beneath it because curl had no IP address to work with, so none
+          of the later steps was attempted.
+        correct: true
+      - text: >-
+          The shop's server turned the request away, which is what the `curl: (6)` line
+          reports, so the shop is down.
+        correct: false
+        why_wrong: >-
+          Nothing in this transcript came back from the shop. A line the shop sent would
+          carry `<`, and there is not one here. curl never held an address to send anything
+          to, so the shop was never given the chance to turn it away.
+      - text: >-
+          The request went out and the reply was lost on the way back, which is why there
+          are no `<` lines.
+        correct: false
+        why_wrong: >-
+          A request that went out would leave `>` lines behind it, and there are none of
+          those either. Both directions are missing because curl stopped before it had
+          anywhere to send to.
+      - text: >-
+          curl gave up too soon. The answer was slow rather than absent, and running the
+          same command with a longer timeout would fill in the rest of the transcript.
+        correct: false
+        why_wrong: >-
+          The line reports that the name produced no address, not that curl ran out of
+          patience waiting for one. Waiting longer for an answer that came back empty
+          returns the same empty answer.

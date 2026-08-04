@@ -1,0 +1,188 @@
+---
+import Prose from './Prose.astro';
+import { formatMinutes, humanise } from '../lib/format';
+import type { Exercise } from '../lib/schema';
+
+/**
+ * Practice tasks for the lesson.
+ *
+ * Hints and the solution sit behind disclosures so the page can be read without
+ * spoiling the work. The "Show a hint" button opens the next unopened hint; with
+ * JavaScript off every hint is still reachable, just without the ordering nudge.
+ */
+interface Props {
+  exercises: Exercise[];
+}
+
+const { exercises } = Astro.props;
+---
+
+{
+  exercises.length > 0 && (
+    <section class="exercises" id="exercises" aria-labelledby="exercises-heading">
+      <h2 id="exercises-heading">Practice</h2>
+      <p class="exercises__intro">
+        Work these with the lesson closed. Reach for a hint before the solution.
+      </p>
+
+      {exercises.map((exercise, index) => {
+        const duration = formatMinutes(exercise.estimated_minutes);
+        return (
+          <article class="exercise">
+            <header class="exercise__header">
+              <h3 class="exercise__title">Exercise {index + 1}</h3>
+              <span class="badge-row">
+                {exercise.kind && <span class="badge badge--accent">{humanise(exercise.kind)}</span>}
+                {duration && <span class="badge">{duration}</span>}
+              </span>
+            </header>
+
+            {exercise.setup && (
+              <div class="exercise__setup">
+                <p class="exercise__label">Before you start</p>
+                <Prose text={exercise.setup} />
+              </div>
+            )}
+
+            <div class="exercise__task">
+              <Prose text={exercise.task} />
+            </div>
+
+            {exercise.hints.length > 0 && (
+              <exercise-hints class="exercise__hints">
+                {exercise.hints.map((hint, hintIndex) => (
+                  <details class="reveal">
+                    <summary>Hint {hintIndex + 1}</summary>
+                    <div class="reveal__body">
+                      <Prose text={hint} />
+                    </div>
+                  </details>
+                ))}
+                <button type="button" class="button exercise__hint-button" hidden>
+                  Show a hint
+                </button>
+              </exercise-hints>
+            )}
+
+            {exercise.success_criteria && (
+              <details class="reveal">
+                <summary>How to tell you got it right</summary>
+                <div class="reveal__body">
+                  <Prose text={exercise.success_criteria} />
+                </div>
+              </details>
+            )}
+
+            {exercise.solution && (
+              <details class="reveal reveal--solution">
+                <summary>Solution</summary>
+                <div class="reveal__body">
+                  <Prose text={exercise.solution} />
+                </div>
+              </details>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  )
+}
+
+<style>
+  .exercises__intro {
+    color: var(--text-muted);
+  }
+
+  .exercise {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    padding: 1.1rem 1.25rem;
+    margin: 1rem 0;
+  }
+
+  .exercise__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+
+  .exercise__title {
+    margin: 0;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .exercise__label {
+    margin: 0 0 0.2rem;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .exercise__setup {
+    border-left: 3px solid var(--border-strong);
+    padding-left: 0.85rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.94rem;
+    color: var(--text-muted);
+  }
+
+  .exercise__setup :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .exercise__hints {
+    display: block;
+  }
+
+  .exercise__hint-button {
+    margin-top: 0.25rem;
+  }
+</style>
+
+<script>
+  /** Opens hints one at a time, in the order they were written. */
+  class ExerciseHints extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('.exercise__hint-button');
+      const hints = Array.from(this.querySelectorAll<HTMLDetailsElement>('details'));
+      if (!button || hints.length === 0) return;
+
+      const sync = () => {
+        const next = hints.find((hint) => !hint.open);
+        button.hidden = next === undefined;
+        if (next) {
+          const position = hints.indexOf(next) + 1;
+          button.textContent = position === 1 ? 'Show a hint' : `Show hint ${position}`;
+        }
+      };
+
+      // Hints stay closed until asked for, so hide them from the outline until then.
+      for (const hint of hints) {
+        hint.addEventListener('toggle', sync);
+      }
+
+      button.addEventListener('click', () => {
+        const next = hints.find((hint) => !hint.open);
+        if (!next) return;
+        next.open = true;
+        next.querySelector('summary')?.focus();
+        sync();
+      });
+
+      sync();
+    }
+  }
+
+  if (!customElements.get('exercise-hints')) {
+    customElements.define('exercise-hints', ExerciseHints);
+  }
+</script>

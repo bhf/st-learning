@@ -1,0 +1,57 @@
+schema_version: 1
+
+course:
+  slug: how-http-requests-travel
+  title: How HTTP Requests Travel
+  subtitle: What happens underneath curl, from name resolution to the last byte of the response
+  language: en
+  status: authored
+  created: 2026-08-03
+  updated: 2026-08-03
+
+artefacts:
+  audience: { path: audience.yaml, status: current }
+  curriculum: { path: curriculum.yaml, status: current }
+  outcomes: { path: outcomes.yaml, status: current }
+  assessment: { path: assessment.yaml, status: current }
+  project: { path: project.yaml, status: current }
+  glossary: { path: glossary.yaml, status: current }
+
+modules:
+  - id: m01
+    slug: before-the-first-http-byte
+    title: Before the First HTTP Byte
+    lessons:
+      - id: m01-l01
+        slug: from-a-name-to-an-address
+        title: From a name to an address
+        plan: { path: modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.plan.yaml, status: current }
+        content: { path: modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.md, status: current }
+        exercises: { path: modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.exercises.yaml, status: current }
+        quiz: { path: modules/m01-before-the-first-http-byte/l01-from-a-name-to-an-address.quiz.yaml, status: current }
+      - id: m01-l02
+        slug: the-connection-before-the-request
+        title: The connection before the request
+        plan: { path: modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.plan.yaml, status: current }
+        content: { path: modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.md, status: current }
+        exercises: { path: modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.exercises.yaml, status: current }
+        quiz: { path: modules/m01-before-the-first-http-byte/l02-the-connection-before-the-request.quiz.yaml, status: current }
+      - id: m01-l03
+        slug: what-tls-proves
+        title: What TLS proves and what it leaves visible
+        plan: { path: modules/m01-before-the-first-http-byte/l03-what-tls-proves.plan.yaml, status: current }
+        content: { path: modules/m01-before-the-first-http-byte/l03-what-tls-proves.md, status: current }
+        exercises: { path: modules/m01-before-the-first-http-byte/l03-what-tls-proves.exercises.yaml, status: current }
+        quiz: { path: modules/m01-before-the-first-http-byte/l03-what-tls-proves.quiz.yaml, status: current }
+
+  - id: m02
+    slug: the-message-and-the-trace
+    title: The Message and the Whole Trace
+    lessons:
+      - id: m02-l01
+        slug: reading-the-exchange-end-to-end
+        title: Reading the exchange end to end
+        plan: { path: modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.plan.yaml, status: current }
+        content: { path: modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.md, status: current }
+        exercises: { path: modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.exercises.yaml, status: current }
+        quiz: { path: modules/m02-the-message-and-the-trace/l01-reading-the-exchange-end-to-end.quiz.yaml, status: current }

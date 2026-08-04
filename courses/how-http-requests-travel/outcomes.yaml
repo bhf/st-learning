@@ -1,0 +1,174 @@
+schema_version: 1
+
+lessons:
+  - id: m01-l01
+    outcomes:
+      - id: m01-l01-o1
+        statement: >-
+          Label each line of a `curl -v` transcript as curl's own commentary, a line curl
+          sent, or a line curl received
+        bloom: remember
+        evidence: >-
+          Given a verbose transcript of a successful request, the learner marks every `*`,
+          `>` and `<` line with which of the three it is, and states which prefix belongs
+          to which direction without being shown the key.
+      - id: m01-l01-o2
+        statement: >-
+          Explain why a `curl -v` transcript is one client's account of the exchange rather
+          than the traffic that crossed the wire
+        bloom: understand
+        evidence: >-
+          Given a transcript of a successful HTTPS request, the learner names at least one
+          thing that demonstrably happened but appears nowhere in the output — the TCP
+          handshake packets, the TLS records — and states that the `*` lines are curl
+          reporting its own state rather than bytes it received.
+      - id: m01-l01-o3
+        statement: >-
+          Use `dig` to obtain the address records a resolver returns for a hostname
+        bloom: apply
+        evidence: >-
+          Given a public hostname, the learner runs `dig` against it, and points to which
+          string in the output is the name that was asked about, which are the addresses
+          that came back, and how many of them there are.
+      - id: m01-l01-o4
+        statement: >-
+          Explain why two clients resolving one hostname can legitimately reach different
+          servers
+        bloom: understand
+        evidence: >-
+          Given two `dig` answers for the same hostname that disagree, the learner states
+          that neither answer is wrong and names at least two causes of the difference from
+          resolver, location, and an expired TTL.
+      - id: m01-l01-o5
+        statement: >-
+          Identify the evidence in `curl -v` output that a hostname never resolved
+        bloom: remember
+        evidence: >-
+          Given a failed transcript, the learner points to the line showing resolution
+          failed and states that no later line exists because curl had no address to
+          continue with.
+
+  - id: m01-l02
+    outcomes:
+      - id: m01-l02-o1
+        statement: >-
+          Identify the address and port a `curl -v` transcript names as the endpoint the
+          connection was opened to
+        bloom: remember
+        evidence: >-
+          Given a transcript, the learner reads out the address and the port from the
+          connection line, and says which of the two the URL supplied and which the scheme
+          implied.
+      - id: m01-l02-o2
+        statement: >-
+          Distinguish the TCP connection in a transcript from the HTTP request that travels
+          over it
+        bloom: analyze
+        evidence: >-
+          Given a transcript of two sequential requests to one host, the learner marks
+          where the connection was established and where each request began, states how
+          many connections were opened, and says what a failure between those two points
+          means about whether any request was sent.
+      - id: m01-l02-o3
+        statement: >-
+          Use `ss` to observe the socket a client holds to a remote address and port
+        bloom: apply
+        evidence: >-
+          With a request in flight, the learner runs `ss` and picks out the row for that
+          request, naming its local endpoint, its remote endpoint, and its state.
+      - id: m01-l02-o4
+        statement: >-
+          Describe the client-side evidence that a request failed while the connection was
+          being opened
+        bloom: understand
+        evidence: >-
+          Given a transcript that stops at connection, the learner describes what is present
+          — an address curl was trying — and what is absent, and says that a refusal and a
+          timeout are different answers from the far end.
+
+  - id: m01-l03
+    outcomes:
+      - id: m01-l03-o1
+        statement: >-
+          Use `openssl s_client` to retrieve the certificate a public HTTPS endpoint
+          presents
+        bloom: apply
+        evidence: >-
+          Given a hostname, the learner runs `openssl s_client` against it and locates, in
+          the output, the name the certificate was issued for and the authority that issued
+          it.
+      - id: m01-l03-o2
+        statement: >-
+          Distinguish what a validated certificate proves about the peer from what it leaves
+          unproven
+        bloom: analyze
+        evidence: >-
+          Given the claim that a successful HTTPS request means a site can be trusted, the
+          learner separates the part validation supports — the peer holds the key for a name
+          an authority vouched for — from the parts it does not, naming who operates the
+          server and whether the response is correct.
+      - id: m01-l03-o3
+        statement: >-
+          Classify the parts of an HTTPS request as encrypted in transit or legible to an
+          observer on the path
+        bloom: understand
+        evidence: >-
+          Given a request carrying a hostname, a path, a query string, headers and a body,
+          the learner sorts each part into encrypted or visible, and places the destination
+          address and the hostname in SNI on the visible side.
+      - id: m01-l03-o4
+        statement: >-
+          Describe the client-side evidence that a request failed during the TLS handshake
+        bloom: understand
+        evidence: >-
+          Given a transcript that stops at the handshake, the learner describes what curl
+          reports about the failure, and states that the connection had already succeeded
+          for the handshake to have started at all.
+
+  - id: m02-l01
+    outcomes:
+      - id: m02-l01-o1
+        statement: >-
+          Explain how an HTTP message tells the receiver where each of its parts ends
+        bloom: understand
+        evidence: >-
+          Given one transcript with a `Content-Length` and one using chunked transfer
+          encoding, the learner marks the end of the start line, the end of the header block
+          and the end of the body in each, and names what delimited the body in both cases.
+      - id: m02-l01-o2
+        statement: >-
+          Classify each header in a transcript as the client asserting something about
+          itself or the server describing the response it returned
+        bloom: understand
+        evidence: >-
+          Given a transcript's `>` and `<` header blocks, the learner sorts the headers into
+          the two groups and says, for three of them, what the sender is asserting by
+          including it.
+      - id: m02-l01-o3
+        statement: >-
+          Interpret a status code as a claim the server is making about the request
+        bloom: understand
+        evidence: >-
+          Given three responses the learner already recognises by number, the learner states
+          for each what the server is asserting and what it is asking the client to do next
+          — which is more than naming the code and is the line the profile draws.
+      - id: m02-l01-o4
+        statement: >-
+          Trace a request end to end from a `curl -v` transcript, naming what each of the
+          four stages contributed
+        bloom: analyze
+        evidence: >-
+          Given a complete verbose transcript of a successful HTTPS request, the learner
+          walks it from the top and says, at each of resolution, connection, handshake and
+          the HTTP exchange, which lines belong to that stage and what it produced that the
+          next stage needed.
+      - id: m02-l01-o5
+        statement: >-
+          Attribute a failed request to resolution, connection, TLS, or the HTTP exchange
+          using client-side evidence alone
+        bloom: analyze
+        evidence: >-
+          Given four failed transcripts, one broken at each stage, the learner names the
+          stage that produced each and cites the line it read that off. For the transcript
+          carrying a status code, the learner states that the code alone does not name the
+          stage, and that its arrival is evidence the three earlier stages succeeded.

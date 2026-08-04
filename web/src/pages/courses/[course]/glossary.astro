@@ -1,0 +1,113 @@
+---
+import type { GetStaticPaths } from 'astro';
+
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import { findLesson, getAllCourses, type CourseEntry } from '../../../lib/courses';
+import { plural } from '../../../lib/format';
+import type { GlossaryTerm } from '../../../lib/schema';
+
+export const getStaticPaths = (() =>
+  getAllCourses()
+    .filter((course) => course.glossary !== null)
+    .map((course) => ({
+      params: { course: course.slug },
+      props: { course },
+    }))) satisfies GetStaticPaths;
+
+interface Props {
+  course: CourseEntry;
+}
+
+const { course } = Astro.props;
+
+const terms: GlossaryTerm[] = [...(course.glossary?.terms ?? [])].sort((a, b) =>
+  a.term.localeCompare(b.term),
+);
+---
+
+<BaseLayout title={`Glossary — ${course.title}`}>
+  <Breadcrumb
+    items={[
+      { label: 'Courses', href: '/' },
+      { label: course.title, href: course.href },
+      { label: 'Glossary' },
+    ]}
+  />
+
+  <h1>Glossary</h1>
+  <p class="lede">
+    {plural(terms.length, 'term')} introduced by {course.title}, with the lesson each one first appears in.
+  </p>
+
+  {terms.length === 0 && <p class="empty-note">No terms have been recorded yet.</p>}
+
+  <dl class="glossary">
+    {
+      terms.map((term) => {
+        const lesson = term.first_used ? findLesson(course, term.first_used) : undefined;
+        return (
+          <div class="glossary__entry" id={`term-${term.term.replace(/\s+/g, '-')}`}>
+            <dt class="glossary__term">
+              {term.term}
+              {lesson && (
+                <a class="glossary__source" href={lesson.href}>
+                  first used in {lesson.title}
+                </a>
+              )}
+            </dt>
+            <dd class="glossary__definition">
+              <p>{term.definition}</p>
+              {term.aliases.length > 0 && (
+                <p class="glossary__aliases">
+                  Also written: {term.aliases.join(', ')}
+                </p>
+              )}
+            </dd>
+          </div>
+        );
+      })
+    }
+  </dl>
+</BaseLayout>
+
+<style>
+  .glossary {
+    margin: 1.5rem 0 0;
+  }
+
+  .glossary__entry {
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .glossary__term {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-weight: 650;
+    font-size: 1.05rem;
+  }
+
+  .glossary__source {
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .glossary__definition {
+    margin: 0.35rem 0 0;
+  }
+
+  .glossary__definition p {
+    margin: 0;
+  }
+
+  .glossary__aliases {
+    margin-top: 0.3rem !important;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+</style>

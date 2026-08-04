@@ -1,0 +1,209 @@
+schema_version: 1
+
+# Only `m01-l01-o3` is at `apply`, so it is the only outcome these exercises name. The
+# other four sit at `remember` or `understand` and belong to the quiz.
+#
+# Live DNS answers drift, so no success criterion here depends on which addresses came
+# back. Where an exercise needs a particular answer, the answer is supplied with it.
+
+lesson: m01-l01
+
+exercises:
+  - id: m01-l01-x1
+    exercises: m01-l01-o3
+    kind: hands_on
+    estimated_minutes: 8
+    setup: >-
+      A Linux shell with `dig` on it, and one public hostname you already send requests to.
+      Nothing else. If no resolver on your network answers, the captured answer supplied in
+      the next exercise will do instead, and your write-up should say that is what you
+      worked from.
+    task: |-
+      A colleague is about to send traffic to a hostname and asks what it currently
+      resolves to. You have a shell open; they do not.
+
+      Pick a public hostname you actually use, and use `dig` to obtain the address records
+      a resolver returns for it.
+
+      From your own output, write down:
+
+      - the name that was asked about
+      - every IP address that came back
+      - how many of them there are
+      - how long the answer may be reused before it has to be fetched again
+      - one string in the output that could be mistaken for one of the four above, and
+        what it actually is
+
+      Beside each one, note the exact string you read it off. You are not being asked what
+      the addresses mean, only to show where in the output each answer lives.
+    hints:
+      - >-
+        `dig` prints several blocks and labels each one before it prints it. The labels
+        begin with a semicolon.
+      - >-
+        Two of those blocks mention your hostname. Only one of them came back as an answer.
+      - >-
+        The reply states how many answers it carried before it lists any of them. Use that
+        to check the number you counted.
+      - >-
+        Every answer line carries the same fields in the same order. One of those fields is
+        a number that is neither part of an address nor part of the name. Decide which of
+        the five things you were asked for it could be.
+    solution: |-
+      There is no single correct output here. The answer depends on the hostname you picked
+      and on which resolver replied. Here is one run, and the reading that goes with it.
+
+      ```text
+      $ dig one.one.one.one A
+
+      ; <<>> DiG 9.18.18 <<>> one.one.one.one A
+      ;; global options: +cmd
+      ;; Got answer:
+      ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4471
+      ;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+
+      ;; QUESTION SECTION:
+      ;one.one.one.one.               IN      A
+
+      ;; ANSWER SECTION:
+      one.one.one.one.        60      IN      A       1.0.0.1
+      one.one.one.one.        60      IN      A       1.1.1.1
+
+      ;; Query time: 11 msec
+      ;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+      ;; MSG SIZE  rcvd: 76
+      ```
+
+      **The name that was asked about** is `one.one.one.one.`, read off the single line
+      under `;; QUESTION SECTION:`. That line carries no address, because it is the
+      question repeated back rather than a reply to it.
+
+      **The addresses** are `1.0.0.1` and `1.1.1.1`. Each is the last field of a line under
+      `;; ANSWER SECTION:`.
+
+      **How many** is two. There are two answer lines, and `ANSWER: 2` on the header line
+      says so before either of them is printed.
+
+      **How long the answer may be reused** is 60 seconds. That is the number sitting
+      between the name and `IN` on each answer line, and it is the record's TTL. When it
+      runs out, the resolver has to fetch the record again rather than reuse it.
+
+      **A string that could be mistaken for one of those** is `;; Query time: 11 msec`. It
+      is a number in the output near the answer, and it is neither a lifetime nor a count —
+      it is how long this lookup took. `MSG SIZE  rcvd: 76` is another, and so is the `id`
+      on the header line.
+    success_criteria: |-
+      The write-up names a `dig` command that was run against a public hostname, or states
+      that the supplied capture was used instead.
+
+      The name given is the one echoed under the question section of that output. Every
+      address listed is the last field of an answer line, and nothing from the question
+      section or from the closing lines is listed as an address. The count given equals the
+      number of answer lines actually present.
+
+      One number is given as the lifetime, and it is the number field on an answer line —
+      not the query time, the message size, or the header id. The confusable string named
+      is one of those, or the class and type fields on an answer line, with a correct
+      account of what it is.
+
+      Each of the readings is tied to a specific string rather than described in general
+      terms.
+
+      None of this depends on which addresses came back. A run returning one address and a
+      run returning six are both complete answers.
+
+  - id: m01-l01-x2
+    exercises: m01-l01-o3
+    kind: analysis
+    estimated_minutes: 8
+    setup: |-
+      A colleague sends you this message.
+
+      > I've pinned the address for `example.com` in our config. It's `23.192.228.80` —
+      > that's what the lookup returns.
+
+      They attach the output they took it from.
+
+      ```text
+      $ dig example.com A
+
+      ; <<>> DiG 9.18.18 <<>> example.com A
+      ;; global options: +cmd
+      ;; Got answer:
+      ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 20613
+      ;; flags: qr rd ra; QUERY: 1, ANSWER: 4, AUTHORITY: 0, ADDITIONAL: 1
+
+      ;; QUESTION SECTION:
+      ;example.com.                   IN      A
+
+      ;; ANSWER SECTION:
+      example.com.            278     IN      A       23.192.228.80
+      example.com.            278     IN      A       23.192.228.84
+      example.com.            278     IN      A       23.215.0.136
+      example.com.            278     IN      A       96.7.128.175
+
+      ;; Query time: 12 msec
+      ;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)
+      ;; MSG SIZE  rcvd: 108
+      ```
+
+      You have their output and nothing else. There is nothing to run.
+    task: |-
+      Work from their output alone. Set down what that answer actually contains: the name
+      that was asked about, every address it returned, and how many there are.
+
+      Then read how long the answer may be reused before it has to be fetched again.
+
+      Finally, find the single line their number came from, and say what that line is.
+
+      You are not being asked whether pinning an address is a good idea. You are being
+      asked what their own output says, and how much of it their one line represents.
+    hints:
+      - >-
+        `dig` labels every block of lines before it prints it, and the labels begin with a
+        semicolon. Read the labels before you read any address.
+      - >-
+        The question is echoed back before anything is answered. A line carrying your
+        hostname and no address is not an answer.
+      - >-
+        One line states how many answers the reply carried, before any of them is printed.
+        Check it against what you counted by hand.
+      - >-
+        Their number appears in this output exactly once. Look at what shares its shape and
+        its position on the lines immediately around it.
+    solution: |-
+      **The name that was asked about** is `example.com.`, echoed on the line under
+      `;; QUESTION SECTION:`. That line carries no address, so nothing on it is part of the
+      answer.
+
+      **The addresses** are `23.192.228.80`, `23.192.228.84`, `23.215.0.136` and
+      `96.7.128.175`, one per line under `;; ANSWER SECTION:`.
+
+      **How many** is four. There are four answer lines, and `ANSWER: 4` on the header line
+      states it before any of them is printed.
+
+      **How long the answer may be reused** is 278 seconds. That is the number between the
+      name and `IN` on every answer line, and it is the TTL each of these records carries.
+      It is not `;; Query time: 12 msec`, which is how long the lookup itself took, and it
+      is not `MSG SIZE`.
+
+      **Their number came from the first answer line.** `23.192.228.80` is one record out
+      of the four this resolver returned, and nothing in the output calls it the address of
+      `example.com`. Their message describes an answer of four records with a lifetime on
+      each as though it were one fixed value.
+    success_criteria: |-
+      The name is given as `example.com`, taken from the question section rather than read
+      off an answer line.
+
+      All four addresses are listed — `23.192.228.80`, `23.192.228.84`, `23.215.0.136` and
+      `96.7.128.175` — and no other string in the output is listed as an address. The count
+      is four, and matches the `ANSWER: 4` the header states.
+
+      The lifetime is given as 278 seconds and read from an answer line. Naming the query
+      time or the message size instead does not meet this. The number may be named as the
+      TTL or described as how long the answer may be reused; either is acceptable.
+
+      The colleague's number is traced to the first line of the answer section, and
+      identified as one record among the four returned rather than as the address of the
+      hostname. An answer that repeats their claim without saying which line it came from
+      does not meet this.

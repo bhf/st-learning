@@ -1,0 +1,96 @@
+---
+/**
+ * Draws the Mermaid diagrams on the page, and offers each one full screen.
+ *
+ * `remark-mermaid.mjs` has already turned every ```mermaid fence into a
+ * `.diagram > pre.mermaid`, so the source survives as text rather than being
+ * syntax-highlighted into spans. Nothing is pre-rendered to an image, so an
+ * edited post cannot leave a stale picture behind.
+ *
+ * The library is large, so it is imported only on a page that has a diagram.
+ */
+---
+
+<dialog class="diagram-modal" aria-label="Enlarged diagram">
+  <button type="button" class="diagram-modal__close" aria-label="Close diagram">Close</button>
+  <div class="diagram-modal__canvas"></div>
+</dialog>
+
+<script>
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>('pre.mermaid'));
+
+  if (nodes.length > 0) {
+    const styles = getComputedStyle(document.documentElement);
+    const token = (name: string, fallback: string) =>
+      styles.getPropertyValue(name).trim() || fallback;
+
+    const { default: mermaid } = await import('mermaid');
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: token('--font-sans', 'system-ui'),
+      themeVariables: {
+        fontSize: '15px',
+        background: token('--bg-sunken', '#1a1f26'),
+        primaryColor: token('--accent-soft', '#1c2735'),
+        primaryTextColor: token('--text', '#e7ebef'),
+        primaryBorderColor: token('--accent', '#7fb0ff'),
+        secondaryColor: token('--bg-raised', '#1e242b'),
+        tertiaryColor: token('--bg', '#14181d'),
+        lineColor: token('--border-strong', '#45505c'),
+        textColor: token('--text', '#e7ebef'),
+      },
+      flowchart: { useMaxWidth: true, htmlLabels: true },
+      sequence: { useMaxWidth: true },
+    });
+
+    try {
+      await mermaid.run({ nodes });
+    } catch {
+      for (const node of nodes) node.dataset.diagramFailed = 'true';
+    }
+
+    // --- full screen ---
+    const modal = document.querySelector<HTMLDialogElement>('.diagram-modal');
+    const canvas = modal?.querySelector<HTMLElement>('.diagram-modal__canvas');
+
+    if (modal && canvas) {
+      const open = (svg: SVGElement, label: string) => {
+        const copy = svg.cloneNode(true) as SVGElement;
+        copy.style.maxWidth = 'none';
+        copy.removeAttribute('width');
+        copy.removeAttribute('height');
+        canvas.replaceChildren(copy);
+        modal.setAttribute('aria-label', label);
+        modal.showModal();
+      };
+
+      const hide = () => {
+        modal.close();
+        canvas.replaceChildren();
+      };
+
+      for (const node of nodes) {
+        const svg = node.querySelector('svg');
+        const container = node.closest<HTMLElement>('.diagram');
+        if (!svg || !container) continue;
+
+        const title = svg.querySelector('title')?.textContent?.trim() || 'diagram';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'diagram__expand';
+        button.textContent = 'Expand';
+        button.setAttribute('aria-label', `Expand diagram: ${title}`);
+        button.addEventListener('click', () => open(svg, title));
+        container.append(button);
+      }
+
+      modal.querySelector('.diagram-modal__close')?.addEventListener('click', hide);
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) hide();
+      });
+    }
+  }
+</script>

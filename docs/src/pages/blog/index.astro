@@ -1,0 +1,170 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			/* Full-bleed banded layout, matching the landing page. */
+			main.dives {
+				max-width: none;
+				padding: 0;
+			}
+			.dives__hero {
+				background: linear-gradient(135deg, #0d1117 0%, #16305c 60%, #1f5fbf 100%);
+				padding: 3.5rem 1.25rem;
+				text-align: center;
+			}
+			.dives__eyebrow {
+				margin: 0 0 0.5rem;
+				text-transform: uppercase;
+				letter-spacing: 0.12em;
+				font-size: 0.78rem;
+				font-weight: 600;
+				color: #7fb0ff;
+			}
+			.dives__title {
+				margin: 0 0 0.75rem;
+				color: #ffffff;
+				font-size: 2.5rem;
+				font-weight: 800;
+				letter-spacing: -0.02em;
+			}
+			.dives__lede {
+				margin: 0 auto;
+				max-width: 62ch;
+				color: #c9d9f2;
+				font-size: 1.05rem;
+			}
+
+			.dives__body {
+				padding: 3.5rem 1.25rem 4rem;
+			}
+			.post-list {
+				list-style: none;
+				margin: 0 auto;
+				padding: 0;
+				max-width: 1040px;
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1.75rem;
+			}
+			.post-card {
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				background: var(--bg-raised);
+				box-shadow: var(--shadow);
+				transition: border-color 0.15s ease, box-shadow 0.15s ease;
+			}
+			.post-card:hover {
+				border-color: var(--accent);
+				box-shadow: 0 4px 12px rgb(16 24 40 / 10%);
+			}
+			.post-card a {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				padding: 1.5rem 1.6rem;
+				text-decoration: none;
+			}
+			.post-card a:hover {
+				text-decoration: none;
+			}
+			.post-eyebrow {
+				margin: 0 0 0.6rem;
+				text-transform: uppercase;
+				letter-spacing: 0.1em;
+				font-size: 0.7rem;
+				font-weight: 600;
+				color: var(--accent);
+			}
+			.post-title {
+				margin: 0 0 0.6rem;
+				font-size: 1.2rem;
+				color: var(--text);
+			}
+			.post-description {
+				margin: 0 0 1.25rem;
+				color: var(--text-muted);
+				font-size: 0.94rem;
+			}
+			.post-meta {
+				margin: auto 0 0;
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 1rem;
+			}
+			.post-date {
+				margin: 0;
+				color: var(--text-muted);
+				font-size: 0.85rem;
+			}
+			.post-more {
+				margin: 0;
+				color: var(--accent);
+				font-size: 0.88rem;
+				font-weight: 600;
+			}
+
+			@media (max-width: 720px) {
+				.post-list {
+					grid-template-columns: 1fr;
+				}
+				.dives__title {
+					font-size: 2rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main class="dives">
+			<section class="dives__hero">
+				<p class="dives__eyebrow">Technical Deep Dives</p>
+				<h1 class="dives__title">Under the Hood</h1>
+				<p class="dives__lede">
+					How the pipeline is put together — the stage architecture, the parallel
+					wave, the validator that gates every write, and the instructional design
+					behind the material it produces.
+				</p>
+			</section>
+
+			<section class="dives__body">
+				<ul class="post-list">
+					{
+						posts.map((post) => (
+							<li class="post-card">
+								<a href={`/blog/${post.id}/`}>
+									<p class="post-eyebrow">Deep Dive</p>
+									<h2 class="post-title">{post.data.title}</h2>
+									{post.data.description && (
+										<p class="post-description">{post.data.description}</p>
+									)}
+									<div class="post-meta">
+										<p class="post-date">
+											<FormattedDate date={post.data.pubDate} />
+										</p>
+										<p class="post-more">Read post →</p>
+									</div>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+		</main>
+		<Footer />
+	</body>
+</html>
