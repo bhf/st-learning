@@ -3,6 +3,7 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { withBase } from '../lib/base';
 ---
 
 <!doctype html>
@@ -286,8 +287,8 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 						The architecture, the parallelism, the validator, and the
 						instructional design behind the generated material.
 					</p>
-					<a class="cta__button" href="/blog">Read the technical deep-dives →</a>
-					<a class="cta__secondary" href="/about">About the project</a>
+					<a class="cta__button" href={withBase('/blog')}>Read the technical deep-dives →</a>
+					<a class="cta__secondary" href={withBase('/about')}>About the project</a>
 				</div>
 			</section>
                 </main>

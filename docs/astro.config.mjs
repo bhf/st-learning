@@ -7,8 +7,11 @@ import { defineConfig, fontProviders } from 'astro/config';
 import { remarkMermaid } from './src/lib/remark-mermaid.mjs';
 
 // https://astro.build/config
+// `site` and `base` can be overridden at build time (the GitHub Pages workflow
+// supplies the values reported by `actions/configure-pages`).
 export default defineConfig({
-	site: 'https://example.com',
+	site: process.env.SITE || 'https://bhf.github.io',
+	base: process.env.BASE_PATH || '/stay-learning',
 	integrations: [mdx(), sitemap()],
 	markdown: {
 		remarkPlugins: [remarkMermaid],

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { SITE_TITLE } from '../consts';
+import { withBase } from '../lib/base';
 import HeaderLink from './HeaderLink.astro';
 
 const posts = (await getCollection('blog')).sort(
@@ -10,12 +11,12 @@ const posts = (await getCollection('blog')).sort(
 
 <header class="site-header">
 	<div class="site-header__inner">
-		<a class="site-header__brand" href="/">{SITE_TITLE}</a>
+		<a class="site-header__brand" href={withBase('/')}>{SITE_TITLE}</a>
 		<nav class="site-header__nav">
 			<HeaderLink href="/about">About</HeaderLink>
 			<HeaderLink href="/getting-started">Getting Started</HeaderLink>
 			<div class="dropdown">
-				<a class="dropdown__link" href="/blog">Deep Dives</a>
+				<a class="dropdown__link" href={withBase('/blog')}>Deep Dives</a>
 				<button
 					class="dropdown__toggle"
 					aria-expanded="false"
@@ -26,7 +27,7 @@ const posts = (await getCollection('blog')).sort(
 				</button>
 				<ul class="dropdown__menu">
 					{posts.map((post) => (
-						<li><a href={`/blog/${post.id}/`}>{post.data.title}</a></li>
+						<li><a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a></li>
 					))}
 				</ul>
 			</div>
