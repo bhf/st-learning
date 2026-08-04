@@ -1,6 +1,6 @@
 [![StayTuned](https://img.shields.io/badge/~%24-StayTuned_-000000?style=flat&labelColor=000000&color=000000)](https://sanjeev.pages.dev)
 
-# Course authoring pipeline
+# Stay Learning
 
 A course generator built entirely from VS Code Copilot customization files. The agents,
 skills, prompts, instructions and hooks under `.github/` are the runtime, and `courses/` is
