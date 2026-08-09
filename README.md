@@ -11,6 +11,8 @@ Give it a topic and an audience, and it works through audience analysis, curricu
 learning outcomes, lesson plans and lesson prose — one stage at a time, writing each stage
 to disk before the next one starts.
 
+[Mastra Edition](https://github.com/bhf/stay-learning-mastra) (WIP)
+
 ## Contents
 
 - [Setup](#setup)
