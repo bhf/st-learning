@@ -11,7 +11,11 @@ Give it a topic and an audience, and it works through audience analysis, curricu
 learning outcomes, lesson plans and lesson prose — one stage at a time, writing each stage
 to disk before the next one starts.
 
-[Mastra Edition](https://github.com/bhf/stay-learning-mastra)
+### Mastra Edition
+
+[Stay Learning Mastra Edition](https://github.com/bhf/stay-learning-mastra)
+
+[Article on Copilot Pipeline Vs. Mastra](https://bhf.github.io/stay-learning/blog/copilot-agents-vs-mastra/)
 
 ## Contents
 
