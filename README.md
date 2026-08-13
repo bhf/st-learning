@@ -15,7 +15,11 @@ to disk before the next one starts.
 
 [Stay Learning Mastra Edition](https://github.com/bhf/stay-learning-mastra)
 
-[Article on Copilot Pipeline Vs. Mastra](https://bhf.github.io/stay-learning/blog/copilot-agents-vs-mastra/)
+### LangGraph Edition (WIP)
+
+Includes LangFuse for observability:
+
+[Stay Learning LangGraph Edition](https://github.com/bhf/stay-learning-langgraph)
 
 ## Contents
 
