@@ -15,7 +15,7 @@ to disk before the next one starts.
 
 [Stay Learning Mastra Edition](https://github.com/bhf/stay-learning-mastra)
 
-### LangGraph Edition (WIP)
+### LangGraph Edition
 
 Includes LangFuse for observability:
 
